@@ -90,7 +90,7 @@ button:disabled{opacity:.5;cursor:default}
 <div id="main" hidden>
 <div class="card"><h2 class="sec" id="judul" style="margin:0"></h2><p class="note" id="jKelas"></p>
 <div class="stats"><div class="stat"><b id="sTotal">0</b><span>Setoran</span></div><div class="stat"><b id="sPos" style="font-size:16px">-</b><span>Posisi terakhir</span></div><div class="stat"><b id="sNilai">-</b><span id="sNL">Rata-rata nilai</span></div></div></div>
-<div class="card" id="wCard"><h2 class="sec" id="wTitle"></h2><p class="note" style="margin:0 0 8px">Halaman bernilai 70-80 (nilai terakhir tiap halaman). Kalau sudah diulang dan naik, otomatis hilang dari daftar.</p><div id="wList"></div></div>
+<div class="card" id="wCard"><h2 class="sec" id="wTitle"></h2><p class="note" style="margin:0 0 8px">Halaman bernilai 70-80. Tetap di daftar sampai Anda tekan Hilangkan.</p><div id="wList"></div></div>
 <div class="card" id="fQ" hidden><h2 class="sec">Catat setoran Al-Qur'an</h2>
 <div class="row"><div class="f"><label for="qTgl">Tanggal</label><input type="date" id="qTgl"></div>
 <div class="f" style="flex-basis:90px"><label for="qJuz">Juz</label><select id="qJuz"></select></div>
@@ -152,7 +152,7 @@ const pos=e=>{const l=lastE(e);return l?pe(l):"-"};
 const avg=a=>{const n=a.filter(x=>x.nilai!==""&&x.nilai!=null);return n.length?Math.round(n.reduce((t,x)=>t+ +x.nilai,0)/n.length):"-"};
 const low=v=>typeof v==="number"&&v<85;
 const JL=["Jilid 1","Jilid 2","Jilid 3","Jilid 4","Jilid 5","Jilid 6","Ghorib","Tajwid"];
-const KQ=["Al-Qur'an","Tahfiz","Tahsin"];
+const KQ=["Tahfiz","Tahsin"];
 const isQ=s=>/tahsin|tahfi[dz]/i.test(s.kelas||"");
 const isA=s=>!isQ(s)&&/qur.?an/i.test(s.kelas||"");
 const jo=j=>{const i=JL.indexOf(j);if(i>=0)return i;const m=/Juz (\d+)/.exec(j);return m?100+ +m[1]:999};
@@ -162,11 +162,7 @@ const wkN=(e,w)=>new Set(e.filter(x=>wk(x.tgl)===w).map(x=>x.tgl)).size;
 const wkTxt=w=>{const a=new Date(w+"T00:00"),b=new Date(a);b.setDate(b.getDate()+4);const o={day:"numeric",month:"short"};return a.toLocaleDateString("id-ID",o)+" - "+b.toLocaleDateString("id-ID",o)};
 const MIN=2;
 const sget=(sid,j)=>S.sert.find(x=>x.sid===sid&&String(x.juz)===String(j))||{cek:false,ket:""};
-const weak=e=>{const m=new Map();
- [...e].sort((a,b)=>a.tgl.localeCompare(b.tgl)||a.id-b.id).forEach(x=>{if(!x.hal)return;const a=+x.hal,b=+(x.hal2||x.hal);for(let p=a;p<=b&&p-a<700;p++)m.set(x.jilid+"|"+p,{x,p})});
- const r=[];
- [...m.values()].filter(o=>o.x.nilai!==""&&o.x.nilai!=null&&+o.x.nilai>=70&&+o.x.nilai<=80).sort((a,b)=>jo(a.x.jilid)-jo(b.x.jilid)||a.p-b.p).forEach(o=>{const l=r[r.length-1];if(l&&l.jilid===o.x.jilid&&l.id===o.x.id&&o.p===l.b+1)l.b=o.p;else r.push({jilid:o.x.jilid,id:o.x.id,nilai:o.x.nilai,a:o.p,b:o.p})});
- return r};
+const weak=e=>e.filter(x=>x.hal&&x.nilai!==""&&x.nilai!=null&&+x.nilai>=70&&+x.nilai<=80&&!x.selesai).map(x=>({id:x.id,jilid:x.jilid,a:+x.hal,b:+(x.hal2||x.hal),nilai:x.nilai,tgl:x.tgl})).sort((p,q)=>jo(p.jilid)-jo(q.jilid)||p.a-q.a||p.tgl.localeCompare(q.tgl));
 const WD=d=>{const x=new Date(d+"T00:00").getDay();return x>=1&&x<=5};
 const ST=["Hadir","Izin","Sakit","Alpa"];
 const pget=(sid,t)=>S.pres.find(p=>p.sid===sid&&p.tgl===t);
@@ -233,7 +229,7 @@ function r3(){
  $("judul").textContent=c.nama;$("jKelas").textContent=kl(c);
  const w=weak(e),g={};w.forEach(x=>(g[x.jilid]=g[x.jilid]||[]).push(x));
  $("wTitle").textContent="Halaman perlu dipelajari ("+w.reduce((t,x)=>t+x.b-x.a+1,0)+" halaman)";
- $("wList").innerHTML=w.length?Object.keys(g).sort((a,b)=>jo(a)-jo(b)).map(j=>`<div class="ent"><b>${esc(j)}</b><div class="row" style="margin-top:4px">${g[j].map(x=>`<span class="tag">hal. ${x.a===x.b?x.a:x.a+"–"+x.b} (${esc(x.nilai)})</span>`).join("")}</div></div>`).join(""):'<div class="empty">Tidak ada halaman yang perlu diulang.</div>';
+ $("wList").innerHTML=w.length?Object.keys(g).sort((a,b)=>jo(a)-jo(b)).map(j=>`<div class="ent"><b>${esc(j)}</b>${g[j].map(x=>`<div class="top" style="align-items:center;margin-top:4px"><span><span class="tag">hal. ${x.a===x.b?x.a:x.a+"–"+x.b} (${esc(x.nilai)})</span> <span class="note">${new Date(x.tgl+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span></span><button class="del" data-wdone="${x.id}">Hilangkan</button></div>`).join("")}</div>`).join(""):'<div class="empty">Tidak ada halaman yang perlu diulang.</div>';
  $("sTotal").textContent=e.length;$("sPos").textContent=pos(e);const wn=wkN(e,wk(today()));$("sNL").textContent=q?"Setoran minggu ini":"Rata-rata nilai";$("sNilai").textContent=q?wn+"/"+MIN:nl;$("sNilai").classList.toggle("lowtxt",q?wn<MIN:low(nl));if(q)rq(c);
  $("list").innerHTML=e.length?[...e].sort((a,b)=>b.tgl.localeCompare(a.tgl)||b.id-a.id).map(x=>{
   const tg=new Date(x.tgl+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
@@ -305,6 +301,11 @@ async function doRestore(){try{const o=JSON.parse($("cpX").value);if(!Array.isAr
 $("pulih").onclick=()=>{RS=true;$("cpPick").hidden=false;$("cpT").textContent="Pulihkan cadangan";$("cpX").readOnly=false;$("cpX").value="";$("cpMsg").textContent="Tempel teks cadangan, lalu tekan Pulihkan.";$("cpCopy").textContent="Pulihkan";$("cp").hidden=false;$("cpX").focus()};
 $("cpPick").onclick=()=>$("cpFile").click();
 $("cpFile").onchange=async e=>{const f=e.target.files[0];if(f){$("cpX").value=await f.text();$("cpMsg").textContent="File terbaca. Tekan Pulihkan."}e.target.value=""};
+$("wList").onclick=async e=>{const b=e.target.closest("[data-wdone]");if(!b)return;
+ const c=cur(),x=c&&c.entri.find(y=>y.id===b.dataset.wdone);
+ if(!x||!(await ask("Hilangkan "+x.jilid+" hal. "+hr(x)+" dari daftar perlu dipelajari?",{ok:"Hilangkan"})))return;
+ const d={sid:c.id,tgl:x.tgl,jilid:x.jilid,hal:x.hal,hal2:x.hal2||x.hal,status:x.status||"Lanjut",nilai:x.nilai,cat:x.cat||"",selesai:true};
+ try{if(DB)await DB.collection("setoran").doc(x.id).set(d);else{x.selesai=true;local();render()}}catch(err){fail(err)}};
 $("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){TAB=+b.dataset.tab;render();window.scrollTo(0,0)}};
 $("kf").onchange=e=>{KF=e.target.value;render()};
 const setBL=e=>{BL=e.target.value||BL;render()};
@@ -359,7 +360,7 @@ $("eOk").onclick=async()=>{const c=cur(),old=c&&c.entri.find(x=>x.id===EID);if(!
  if(!WD(t))return E("Ngaji hanya Senin sampai Jumat. Pilih tanggal hari kerja.");
  if(h2&&+h2<+h)return E("Halaman sampai tidak boleh lebih kecil dari halaman dari.");
  if(!q&&n!==""&&(+n<0||+n>100))return E("Nilai harus 0 sampai 100.");
- const d={sid:c.id,tgl:t,jilid:$("eJilid").value,hal:h,hal2:h2||h,status:q?old.status:$("eStatus").value,nilai:q?"":n,cat:q?"":$("eCat").value.trim()};
+ const d={sid:c.id,tgl:t,jilid:$("eJilid").value,hal:h,hal2:h2||h,status:q?old.status:$("eStatus").value,nilai:q?"":n,cat:q?"":$("eCat").value.trim(),selesai:!!old.selesai};
  try{if(DB)await DB.collection("setoran").doc(EID).set(d);else{Object.assign(old,d);local();render()}}catch(x){return fail(x)}
  $("ed").hidden=true};
 $("list").onclick=async e=>{const ed=e.target.closest("[data-edit]"),b=e.target.closest("[data-del]");
