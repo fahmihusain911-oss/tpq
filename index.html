@@ -63,6 +63,7 @@ button:disabled{opacity:.5;cursor:default}
 <div class="wrap">
 <h1>Buku Prestasi Santri</h1>
 <div class="tabs" id="tabs"><button class="tab" id="tb1" data-tab="1">Pendaftaran</button><button class="tab" id="tb4" data-tab="4">Data Santri</button><button class="tab" id="tb2" data-tab="2">Presensi</button><button class="tab" id="tb3" data-tab="3">Penilaian</button></div>
+<p class="note" id="roleNote" hidden style="margin:-4px 0 10px"></p>
 <div class="card" id="fbar" hidden><label for="kf">Kelas</label><select id="kf"></select></div>
 
 <section id="t1">
@@ -77,6 +78,7 @@ button:disabled{opacity:.5;cursor:default}
 <div class="card"><h2 class="sec">Daftar santri</h2>
 <div class="row" style="margin-bottom:10px"><button id="naik" class="f">Naik kelas</button><button id="undoNaik" class="alt f" hidden>Batalkan kenaikan terakhir</button></div>
 <div id="sList"></div></div>
+<div class="card" id="uzCard" hidden><h2 class="sec">Pengaturan ustaz</h2><p class="note" style="margin:0 0 8px">Tentukan kelas yang boleh diubah tiap ustaz. Semua ustaz tetap bisa melihat semua data.</p><div id="uzList"></div><button class="alt" id="uzAdd" style="width:100%;margin-top:8px">Tambah ustaz</button></div>
 <div class="card"><h2 class="sec">Cadangan data</h2><p class="note" style="margin:0 0 8px">Menyalin seluruh data sebagai teks untuk disimpan di catatan atau WhatsApp.</p><div class="row"><button class="alt f" id="salin">Salin cadangan</button><button class="alt f" id="pulih">Pulihkan</button></div><button class="alt" id="keluar" hidden style="width:100%;margin-top:8px">Keluar</button></div>
 </section>
 
@@ -95,6 +97,7 @@ button:disabled{opacity:.5;cursor:default}
 <div class="card"><h2 class="sec" id="judul" style="margin:0"></h2><p class="note" id="jKelas"></p><p class="note" id="jBio" style="margin-top:0"></p>
 <div class="stats"><div class="stat"><b id="sTotal">0</b><span>Setoran</span></div><div class="stat"><b id="sPos" style="font-size:16px">-</b><span>Posisi terakhir</span></div><div class="stat"><b id="sNilai">-</b><span id="sNL">Rata-rata nilai</span></div></div></div>
 <div class="card" id="wCard"><h2 class="sec" id="wTitle"></h2><p class="note" style="margin:0 0 8px">Halaman bernilai 70-80. Tetap di daftar sampai Anda tekan Hilangkan.</p><div id="wList"></div></div>
+<div class="card" id="roMsg" hidden><p class="note" style="margin:0">Santri ini bukan di kelas Anda, jadi hanya bisa dilihat.</p></div>
 <div class="card" id="fQ" hidden><h2 class="sec">Catat setoran Al-Qur'an</h2>
 <div class="row"><div class="f"><label for="qTgl">Tanggal</label><input type="date" id="qTgl"></div>
 <div class="f" style="flex-basis:90px"><label for="qJuz">Juz</label><select id="qJuz"></select></div>
@@ -126,6 +129,7 @@ button:disabled{opacity:.5;cursor:default}
 </div>
 
 <div id="login" class="ov" hidden style="background:var(--bg);z-index:60"><div class="card" style="max-width:360px;width:100%;margin:auto"><h1 style="font-size:26px;margin:0 0 4px">Buku Prestasi Santri</h1><p class="note" style="margin:0 0 12px">Masuk dengan akun TPQ.</p><label for="lgU">Nama pengguna</label><input id="lgU" autocomplete="username" autocapitalize="none"><label for="lgP" style="margin-top:8px">Kata sandi</label><input id="lgP" type="password" autocomplete="current-password"><p id="lgErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><button id="lgOk" style="width:100%;margin-top:8px">Masuk</button></div></div>
+<div id="uz" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ustaz</h2><label for="uzU">Nama pengguna (yang dipakai login)</label><input id="uzU" autocapitalize="none"><label for="uzR" style="margin-top:8px">Peran</label><select id="uzR"><option value="ustaz">Ustaz (kelas tertentu)</option><option value="admin">Admin (semua kelas)</option></select><div id="uzKw" style="margin-top:8px"><label>Kelas yang dipegang</label><div id="uzK" style="max-height:30vh;overflow:auto"></div></div><p id="uzErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><div class="row" style="margin-top:8px"><button id="uzOk" class="f">Simpan</button><button id="uzNo" class="alt f">Batal</button></div></div></div>
 <div id="us" class="ov" hidden><div class="card" style="max-width:440px;width:100%;margin:auto"><h2 class="sec">Data santri</h2>
 <label for="uNama">Nama panggilan</label><input id="uNama"><label for="uKelas" style="margin-top:8px">Kelas</label><input id="uKelas" list="kls">
 <div id="bioU" style="margin-top:8px"></div>
@@ -153,6 +157,10 @@ try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.santri=o.san
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({santri:S.santri,aktif:S.aktif,pres:S.pres,sert:S.sert,naik:S.naik}))}catch(e){}};
 const kl=s=>s.kelas||"Tanpa kelas";
 const sdoc=(s,o={})=>({nama:s.nama,kelas:s.kelas||"",hist:s.hist||[],lengkap:s.lengkap||"",jk:s.jk||"",lahir:s.lahir||"",wali:s.wali||"",hp:s.hp||"",alamat:s.alamat||"",masuk:s.masuk||"",ket:s.ket||"",...o});
+const isAdm=()=>!DB||!!(ME&&ME.role==="admin");
+const canK=k=>!DB||isAdm()||!!(ME&&(ME.kelas||[]).includes(k||""));
+const canS=s=>canK(s.kelas);
+const canReg=()=>!DB||!!ME;
 const kelasPada=(s,t)=>{const h=s.hist;if(!h||!h.length)return kl(s);let k=h[0].k;for(const x of h)if(x.dari<=t)k=x.k;return k};
 const kelasBulan=(s,ym)=>{const o=new Set([kelasPada(s,ym+"-01")]);(s.hist||[]).forEach(x=>{if(x.dari.startsWith(ym))o.add(x.k)});return o};
 const vis=()=>S.santri.filter(s=>!KF||kl(s)===KF);
@@ -193,9 +201,11 @@ $("cpCopy").onclick=async()=>{if(RS){doRestore();return}const x=$("cpX");x.focus
  $("cpMsg").textContent=ok?"Tersalin. Tempel di WhatsApp atau catatan.":"Belum bisa menyalin otomatis. Tekan lama teks di atas lalu pilih Salin."};
 $("cpClose").onclick=()=>{$("cp").hidden=true};
 
-function build(){S.pres=rawP;S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));render()}
+function build(){S.pres=rawP;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:m.kelas||[]}:null})();S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));render()}
 function render(){
  for(const n of [1,2,3,4]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
+ const rn=$("roleNote");
+ if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin.":"Ustaz kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")}else rn.hidden=true;
  const ks=[...new Set([...S.santri.map(kl),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...KQ])].sort();
  if(KF&&!ks.includes(KF))KF="";
  $("kf").innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option ${k===KF?"selected":""}>${esc(k)}</option>`).join("");
@@ -206,20 +216,20 @@ function render(){
  if(!v.some(s=>s.id===S.aktif))S.aktif=v[0]?v[0].id:null;
  r1();r2();r3();
 }
-const OPEN={};let TS=null,rawN=null,JM="j";
+const OPEN={};let TS=null,rawN=null,JM="j",rawU=[],ME=null,MYMAIL="";
 function r1(){
- $("undoNaik").hidden=!S.naik;
+ $("undoNaik").hidden=!S.naik||!isAdm();uzR();
  if(!S.santri.length){$("sList").innerHTML='<div class="empty">Belum ada santri terdaftar.</div>';return}
  const g={};S.santri.forEach(s=>(g[kl(s)]=g[kl(s)]||[]).push(s));
  $("sList").innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).map(k=>{
   const L=g[k].sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
-  return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" style="align-items:center"><span>${i+1}. <b>${esc(s.nama)}</b>${s.wali||s.hp?`<br><span class="note">${esc(s.wali||"")}${s.wali&&s.hp?" · ":""}${esc(s.hp||"")}</span>`:""}</span><span><button class="ed" data-ed="${s.id}">Ubah</button><button class="del" data-rm="${s.id}">Hapus</button></span></div>`).join("")}</details>`}).join("");
+  return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" style="align-items:center"><span>${i+1}. <b>${esc(s.nama)}</b>${s.wali||s.hp?`<br><span class="note">${esc(s.wali||"")}${s.wali&&s.hp?" · ":""}${esc(s.hp||"")}</span>`:""}</span><span>${canS(s)?`<button class="ed" data-ed="${s.id}">Ubah</button>`:`<span class="note">🔒</span>`}${isAdm()?`<button class="del" data-rm="${s.id}">Hapus</button>`:""}</span></div>`).join("")}</details>`}).join("");
 }
 function r2(){
  const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
- $("pAll").hidden=!ok||!v.length;
+ $("pAll").hidden=!ok||!v.some(canS);
  $("pInfo").textContent=ok?new Date(t+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"Ngaji hanya Senin sampai Jumat. Pilih tanggal hari kerja.";
- $("pList").innerHTML=!ok?"":v.length?v.map(s=>{const p=pget(s.id,t);return `<div class="ent"><b>${esc(s.nama)}</b><div class="row" style="margin-top:4px">${ST.map(x=>`<button class="chip pb ${x}${p&&p.st===x?" on":""}" data-s="${s.id}" data-v="${x}">${x}</button>`).join("")}</div></div>`}).join(""):'<div class="empty">Belum ada santri. Daftarkan dulu di tab Pendaftaran.</div>';
+ $("pList").innerHTML=!ok?"":v.length?v.map(s=>{const p=pget(s.id,t);return `<div class="ent"><b>${esc(s.nama)}</b><div class="row" style="margin-top:4px">${ST.map(x=>`<button class="chip pb ${x}${p&&p.st===x?" on":""}" data-s="${s.id}" data-v="${x}"${canS(s)?"":" disabled"}>${x}</button>`).join("")}</div></div>`}).join(""):'<div class="empty">Belum ada santri. Daftarkan dulu di tab Pendaftaran.</div>';
  $("pTitle").textContent="Rekap kehadiran - "+bulanTxt(BL);
  $("pRk").innerHTML=S.santri.filter(s=>!KF||kelasBulan(s,BL).has(KF)).map(s=>`<tr><td>${esc(s.nama)}</td>${ST.map(x=>`<td>${S.pres.filter(p=>p.sid===s.id&&p.tgl.startsWith(BL)&&p.st===x&&(!KF||kelasPada(s,p.tgl)===KF)).length}</td>`).join("")}</tr>`).join("");
 }
@@ -233,8 +243,9 @@ function r3(){
  $("nTitle").textContent="Rekap nilai - "+bulanTxt(BL);
  $("nRk").innerHTML=S.santri.filter(s=>!isQ(s)&&(!KF||kelasBulan(s,BL).has(KF))).map(s=>{const m=s.entri.filter(x=>x.tgl.startsWith(BL)&&(!KF||kelasPada(s,x.tgl)===KF)),a=avg(m),w=low(a);return `<tr${w?' class="low"':""}><td>${w?"⚠ ":""}${esc(s.nama)}</td><td>${esc(pos(s.entri))}</td><td>${m.length}</td><td>${a}</td></tr>`}).join("");
  if(!c)return;
- const e=c.entri,nl=avg(e),q=isQ(c);
- $("fT").hidden=q;$("fQ").hidden=!q;$("wkCard").hidden=!q;$("srCard").hidden=!q;$("wCard").hidden=q;
+ const e=c.entri,nl=avg(e),q=isQ(c),ro=!canS(c);
+ $("roMsg").hidden=!ro;
+ $("fT").hidden=q||ro;$("fQ").hidden=!q||ro;$("wkCard").hidden=!q;$("srCard").hidden=!q;$("wCard").hidden=q;
  const ia=isA(c);
  if((JM==="a")!==ia){JM=ia?"a":"j";$("jilid").innerHTML=(ia?Array.from({length:30},(_,i)=>"Juz "+(i+1)):JL).map(j=>`<option>${j}</option>`).join("");$("jlL").textContent=ia?"Juz":"Jilid";$("fTt").textContent=ia?"Catat setoran Al-Qur'an":"Catat setoran Tilawati";$("status").innerHTML=`<option>Lanjut</option><option>Ulang</option><option>${ia?"Lulus juz":"Lulus jilid"}</option>`;TS=null}
  if(TS!==c.id){TS=c.id;if(ia){const l=lastE(e),r=l&&/Juz (\d+)/.exec(l.jilid);if(r)$("jilid").value="Juz "+r[1]}else{const kk=nk(c.kelas);if(kk&&kk.n>=1&&kk.n<=6)$("jilid").value="Jilid "+kk.n}}
@@ -242,21 +253,21 @@ function r3(){
  $("jBio").innerHTML=[c.lengkap&&c.lengkap!==c.nama?esc(c.lengkap):"",c.wali?"Wali: "+esc(c.wali):"",c.hp?`<a href="https://wa.me/${waNum(c.hp)}" target="_blank" rel="noopener">${esc(c.hp)}</a>`:""].filter(Boolean).join(" · ");
  const w=weak(e),g={};w.forEach(x=>(g[x.jilid]=g[x.jilid]||[]).push(x));
  $("wTitle").textContent="Halaman perlu dipelajari ("+w.reduce((t,x)=>t+x.b-x.a+1,0)+" halaman)";
- $("wList").innerHTML=w.length?Object.keys(g).sort((a,b)=>jo(a)-jo(b)).map(j=>`<div class="ent"><b>${esc(j)}</b>${g[j].map(x=>`<div class="top" style="align-items:center;margin-top:4px"><span><span class="tag">hal. ${x.a===x.b?x.a:x.a+"–"+x.b} (${esc(x.nilai)})</span> <span class="note">${new Date(x.tgl+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span></span><button class="del" data-wdone="${x.id}">Hilangkan</button></div>`).join("")}</div>`).join(""):'<div class="empty">Tidak ada halaman yang perlu diulang.</div>';
+ $("wList").innerHTML=w.length?Object.keys(g).sort((a,b)=>jo(a)-jo(b)).map(j=>`<div class="ent"><b>${esc(j)}</b>${g[j].map(x=>`<div class="top" style="align-items:center;margin-top:4px"><span><span class="tag">hal. ${x.a===x.b?x.a:x.a+"–"+x.b} (${esc(x.nilai)})</span> <span class="note">${new Date(x.tgl+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span></span>${ro?"":`<button class="del" data-wdone="${x.id}">Hilangkan</button>`}</div>`).join("")}</div>`).join(""):'<div class="empty">Tidak ada halaman yang perlu diulang.</div>';
  $("sTotal").textContent=e.length;$("sPos").textContent=pos(e);const wn=wkN(e,wk(today()));$("sNL").textContent=q?"Setoran minggu ini":"Rata-rata nilai";$("sNilai").textContent=q?wn+"/"+MIN:nl;$("sNilai").classList.toggle("lowtxt",q?wn<MIN:low(nl));if(q)rq(c);
  $("list").innerHTML=e.length?[...e].sort((a,b)=>b.tgl.localeCompare(a.tgl)||b.id-a.id).map(x=>{
   const tg=new Date(x.tgl+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
-  return `<div class="ent"><div class="top"><span><span class="tag">${esc(x.status)}</span> <b>${esc(x.jilid)}</b>${x.hal?" hal. "+esc(hr(x)):""}</span>${x.nilai!==""?`<span class="nilai">${esc(x.nilai)}</span>`:""}</div><div class="note">${tg}${x.cat?" · "+esc(x.cat):""} <button class="ed" data-edit="${x.id}">Ubah</button><button class="del" data-del="${x.id}">Hapus</button></div></div>`}).join(""):'<div class="empty">Belum ada setoran. Catat setoran pertama di atas.</div>';
+  return `<div class="ent"><div class="top"><span><span class="tag">${esc(x.status)}</span> <b>${esc(x.jilid)}</b>${x.hal?" hal. "+esc(hr(x)):""}</span>${x.nilai!==""?`<span class="nilai">${esc(x.nilai)}</span>`:""}</div><div class="note">${tg}${x.cat?" · "+esc(x.cat):""} ${ro?"":`<button class="ed" data-edit="${x.id}">Ubah</button><button class="del" data-del="${x.id}">Hapus</button>`}</div></div>`}).join(""):'<div class="empty">Belum ada setoran. Catat setoran pertama di atas.</div>';
 }
 
 function rq(c){
- const e=c.entri,wc=wk(today());
+ const e=c.entri,wc=wk(today()),ro=!canS(c);
  if(QS!==c.id){QS=c.id;const l=lastE(e),r=l&&/Juz (\d+)/.exec(l.jilid);if(r)$("qJuz").value=r[1]}
  const ws=[...Array(6)].map((_,i)=>{const d=new Date(wc+"T00:00");d.setDate(d.getDate()-7*i);return fmtD(d)});
  $("wkList").innerHTML=ws.map(w=>{const n=wkN(e,w),ok=n>=MIN;return `<div class="ent top" style="align-items:center"><span>${wkTxt(w)}${w===wc?" (minggu ini)":""}</span><span class="tag"${ok?"":' style="background:rgba(217,54,54,.15);color:var(--danger)"'}>${n}/${MIN} ${ok?"Memenuhi":"Belum"}</span></div>`}).join("");
  const J=Array.from({length:30},(_,i)=>i+1),lulus=J.filter(j=>{const s=sget(c.id,j);return s.cek&&s.ket==="Lulus"}).length;
  $("sSum").textContent="Sertifikasi juz ("+lulus+" lulus)";$("sDet").open=SO;
- $("sertList").innerHTML='<div class="sr note" style="padding-bottom:6px"><span>Juz</span><span>Sertifikasi</span><span>Keterangan</span></div>'+J.map(j=>{const s=sget(c.id,j);return `<div class="ent sr"><b>Juz ${j}</b><label class="ck"><input type="checkbox" data-sc="${j}"${s.cek?" checked":""}> ${s.cek?"Sudah":"Belum"}</label><select data-sk="${j}"${s.cek?"":" disabled"}><option value="">-</option><option${s.ket==="Lulus"?" selected":""}>Lulus</option><option${s.ket==="Tidak lulus"?" selected":""}>Tidak lulus</option></select></div>`}).join("");
+ $("sertList").innerHTML='<div class="sr note" style="padding-bottom:6px"><span>Juz</span><span>Sertifikasi</span><span>Keterangan</span></div>'+J.map(j=>{const s=sget(c.id,j);return `<div class="ent sr"><b>Juz ${j}</b><label class="ck"><input type="checkbox" data-sc="${j}"${s.cek?" checked":""}${ro?" disabled":""}> ${s.cek?"Sudah":"Belum"}</label><select data-sk="${j}"${s.cek&&!ro?"":" disabled"}><option value="">-</option><option${s.ket==="Lulus"?" selected":""}>Lulus</option><option${s.ket==="Tidak lulus"?" selected":""}>Tidak lulus</option></select></div>`}).join("");
 }
 document.addEventListener("toggle",e=>{const t=e.target;if(t.id==="sDet")SO=t.open;if(t.dataset&&t.dataset.g!==undefined)OPEN[t.dataset.g]=t.open},true);
 $("sertList").onchange=e=>{const c=cur(),t=e.target;if(!c)return;const j=t.dataset.sc||t.dataset.sk;if(!j)return;const s=sget(c.id,j);setSert(c.id,j,t.dataset.sc?{cek:t.checked,ket:s.ket}:{cek:s.cek,ket:t.value})};
@@ -278,11 +289,13 @@ function nkSuggest(){
  if(destAuto){const k=ks.length===1?nk(ks[0]):null;$("nkDest").value=k&&k.n>=1&&k.n<=5?k.p+(k.n+1):""}
  nkCount()}
 $("naik").onclick=()=>{
- if(!S.santri.length)return ask("Belum ada santri.",{cancel:false});
+ const SL=S.santri.filter(canS);
+ if(!SL.length)return ask(DB&&!isAdm()?"Tidak ada santri di kelas Anda.":"Belum ada santri.",{cancel:false});
  destAuto=true;$("nkDest").value="";
- const ks=[...new Set(S.santri.map(kl))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
- $("kls3").innerHTML=ks.concat(KQ.filter(k=>!ks.includes(k))).map(k=>`<option value="${esc(k)}">`).join("");
- $("nkList").innerHTML=ks.map(k=>{const L=S.santri.filter(s=>kl(s)===k).sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
+ const ks=[...new Set(SL.map(kl))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+ const all=[...new Set([...S.santri.map(kl),...KQ])].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+ $("kls3").innerHTML=all.map(k=>`<option value="${esc(k)}">`).join("");
+ $("nkList").innerHTML=ks.map(k=>{const L=SL.filter(s=>kl(s)===k).sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
   return `<div class="grp"><label class="ck" style="font-weight:700"><input type="checkbox" data-all="${esc(k)}"> ${esc(k)} (${L.length})</label>${L.map(s=>{const n=nk(s.kelas),ok=n&&s.entri.some(x=>x.status==="Lulus jilid"&&x.jilid==="Jilid "+n.n);return `<div class="ent"><label class="ck"><input type="checkbox" data-nk="${s.id}"${ok?" checked":""}> ${esc(s.nama)}${ok?' <span class="tag">Lulus jilid</span>':""}</label></div>`}).join("")}</div>`}).join("");
  nkSuggest();$("nk").hidden=false;
 };
@@ -344,6 +357,35 @@ $("uOk").onclick=async()=>{const c=S.santri.find(x=>x.id===UID);if(!c)return;con
  const d=sdoc(c,{nama:nm,kelas:kk,hist:nh,...bioGet("u")});
  try{if(DB)await DB.collection("santri").doc(c.id).set(d);else{Object.assign(c,d);local();render()}}catch(x){return fail(x)}
  $("us").hidden=true};
+const uzMail=u=>{u=(u||"").trim().toLowerCase();return u.includes("@")?u:u+"@tpq.app"};
+const uzName=id=>id.replace(/@tpq\.app$/,"");
+let UZID=null;
+function uzR(){
+ $("uzCard").hidden=!(DB&&isAdm());
+ if(!DB||!isAdm())return;
+ const L=S.ustaz||[];
+ $("uzList").innerHTML=L.length?[...L].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<div class="ent top" style="align-items:center"><span><b>${esc(uzName(u.id))}</b> <span class="tag">${u.role==="admin"?"Admin":"Ustaz"}</span>${u.role==="admin"?"":`<br><span class="note">${esc((u.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada kelas")}</span>`}</span><span><button class="ed" data-uzed="${esc(u.id)}">Ubah</button><button class="del" data-uzdel="${esc(u.id)}">Hapus</button></span></div>`).join(""):'<div class="empty">Belum ada ustaz terdaftar.</div>';
+}
+function uzOpen(id){
+ const u=id?(S.ustaz||[]).find(x=>x.id===id):null;UZID=id||null;
+ $("uzU").value=u?uzName(u.id):"";$("uzU").disabled=!!u;$("uzR").value=u?u.role:"ustaz";
+ const sel=new Set(u?u.kelas||[]:[]);
+ const all=[...new Set([...S.santri.map(s=>s.kelas||""),...KQ,...sel])].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+ $("uzK").innerHTML=all.map(k=>`<label class="ck" style="margin:4px 0"><input type="checkbox" data-uzk="${esc(k)}"${sel.has(k)?" checked":""}> ${esc(k||"Tanpa kelas")}</label>`).join("");
+ $("uzKw").hidden=$("uzR").value==="admin";$("uzErr").textContent="";$("uz").hidden=false}
+$("uzR").onchange=()=>{$("uzKw").hidden=$("uzR").value==="admin"};
+$("uzAdd").onclick=()=>uzOpen(null);
+$("uzNo").onclick=()=>{$("uz").hidden=true};
+$("uzList").onclick=async e=>{const ed=e.target.closest("[data-uzed]"),dl=e.target.closest("[data-uzdel]");
+ if(ed)uzOpen(ed.dataset.uzed);
+ if(dl){const id=dl.dataset.uzdel;if(id===MYMAIL)return ask("Akun Anda sendiri tidak bisa dihapus dari daftar.",{cancel:false});
+  if(!(await ask("Hapus "+uzName(id)+" dari daftar ustaz? Akun loginnya tetap ada, tapi hanya bisa melihat.",{ok:"Hapus"})))return;
+  try{await DB.collection("ustaz").doc(id).delete()}catch(x){fail(x)}}};
+$("uzOk").onclick=async()=>{const un=$("uzU").value.trim();if(!un){$("uzErr").textContent="Isi nama pengguna.";return}
+ const id=UZID||uzMail(un),role=$("uzR").value,kelas=role==="admin"?[]:[...$("uzK").querySelectorAll("[data-uzk]:checked")].map(i=>i.dataset.uzk);
+ if(id===MYMAIL&&role!=="admin"){$("uzErr").textContent="Anda tidak bisa menurunkan peran akun sendiri.";return}
+ try{await DB.collection("ustaz").doc(id).set({nama:uzName(id),role,kelas})}catch(x){return fail(x)}
+ $("uz").hidden=true};
 $("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){TAB=+b.dataset.tab;render();window.scrollTo(0,0)}};
 $("kf").onchange=e=>{KF=e.target.value;render()};
 const setBL=e=>{BL=e.target.value||BL;render()};
@@ -352,6 +394,7 @@ $("pTgl").onchange=r2;
 
 $("tambah").onclick=async()=>{
  const n=$("nama").value.trim();$("ok0").textContent="";
+ if(!canReg()){$("err0").textContent="Akun Anda belum terdaftar sebagai ustaz.";return}
  if(!n){$("err0").textContent="Isi nama santri.";return}
  $("err0").textContent="";const k=$("kelas").value.trim(),id=String(Date.now());
  try{if(DB)await DB.collection("santri").doc(id).set(sdoc({nama:n,kelas:k,...bioGet("n")}));else{S.santri.push({id,nama:n,kelas:k,...bioGet("n"),entri:[]});local();render()}}catch(e){return fail(e)}
@@ -366,7 +409,7 @@ $("sList").onclick=async e=>{
 };
 
 $("pList").onclick=e=>{const b=e.target.closest("[data-s]");if(b)setP(b.dataset.s,$("pTgl").value||today(),b.dataset.v)};
-$("pAll").onclick=async()=>{const t=$("pTgl").value||today();if(!WD(t))return;for(const s of vis())if(!pget(s.id,t))await setP(s.id,t,"Hadir")};
+$("pAll").onclick=async()=>{const t=$("pTgl").value||today();if(!WD(t))return;for(const s of vis().filter(canS))if(!pget(s.id,t))await setP(s.id,t,"Hadir")};
 async function setP(sid,t,v){const id=t+"_"+sid,c=pget(sid,t),same=c&&c.st===v;
  try{if(DB){if(same)await DB.collection("presensi").doc(id).delete();else await DB.collection("presensi").doc(id).set({sid,tgl:t,st:v})}
  else{S.pres=S.pres.filter(p=>p.id!==id);if(!same)S.pres.push({id,sid,tgl:t,st:v});local();render()}}catch(e){fail(e)}}
@@ -425,13 +468,13 @@ const FCFG={apiKey:"AIzaSyAFzTuB9OM5vYauwCvPeISS1rzb5s9Jf6o",authDomain:"buku-pr
 // Kalau masih "ISI", aplikasi jalan tanpa login dan data hanya di HP ini.
 let UN=[];
 function startCloud(fs){
- DB=fs;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;rawS=[];rawE=[];rawP=[];rawC=[];rawN=null;render();
+ DB=fs;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;rawS=[];rawE=[];rawP=[];rawC=[];rawN=null;rawU=[];ME=null;render();
  const sub=(n,f)=>fs.collection(n).onSnapshot(q=>{f(q);build()},fail);
  const rows=q=>q.docs.map(d=>({id:d.id,...d.data()}));
- UN=[sub("santri",q=>{rawS=rows(q)}),sub("setoran",q=>{rawE=rows(q)}),sub("presensi",q=>{rawP=rows(q)}),sub("sertifikasi",q=>{rawC=rows(q)}),
+ UN=[sub("santri",q=>{rawS=rows(q)}),sub("setoran",q=>{rawE=rows(q)}),sub("presensi",q=>{rawP=rows(q)}),sub("sertifikasi",q=>{rawC=rows(q)}),sub("ustaz",q=>{rawU=rows(q)}),
   sub("meta",q=>{const d=q.docs.find(x=>x.id==="naik");try{rawN=d?{tgl:d.data().tgl,map:JSON.parse(d.data().map)}:null}catch(e){rawN=null}})];
 }
-function stopCloud(){UN.forEach(f=>f());UN=[];DB=null;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;render()}
+function stopCloud(){UN.forEach(f=>f());UN=[];DB=null;rawU=[];ME=null;MYMAIL="";S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;render()}
 (function(){
  if(!FCFG.apiKey||FCFG.apiKey==="ISI")return;
  if(!window.firebase){ask("Layanan online tidak bisa dimuat. Periksa koneksi internet lalu buka ulang aplikasi.",{cancel:false});return}
@@ -439,7 +482,7 @@ function stopCloud(){UN.forEach(f=>f());UN=[];DB=null;S.santri=[];S.pres=[];S.se
   firebase.initializeApp(FCFG);const auth=firebase.auth(),fs=firebase.firestore();
   fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
   $("login").hidden=false;
-  auth.onAuthStateChanged(u=>{if(u){$("login").hidden=true;$("keluar").hidden=false;startCloud(fs)}else{stopCloud();$("keluar").hidden=true;$("login").hidden=false}});
+  auth.onAuthStateChanged(u=>{if(u){MYMAIL=(u.email||"").toLowerCase();$("login").hidden=true;$("keluar").hidden=false;startCloud(fs)}else{stopCloud();$("keluar").hidden=true;$("login").hidden=false}});
   const masuk=async()=>{const un=$("lgU").value.trim(),pw=$("lgP").value;$("lgErr").textContent="";
    if(!un||!pw){$("lgErr").textContent="Isi nama pengguna dan kata sandi.";return}
    try{await auth.signInWithEmailAndPassword(un.includes("@")?un:un+"@tpq.app",pw);$("lgP").value=""}catch(e){$("lgErr").textContent="Nama pengguna atau kata sandi salah."}};
