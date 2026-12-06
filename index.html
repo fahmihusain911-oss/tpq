@@ -24,7 +24,7 @@ button.del{background:transparent;color:var(--danger);padding:4px 8px;font-size:
 button.ed{background:transparent;color:var(--green);padding:4px 8px;font-size:13px}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
-.tab{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.tab{flex:1;padding:10px 2px;font-size:14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .tab.on{background:var(--green);color:#fff;border-color:var(--green)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .chip{white-space:nowrap;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600}
@@ -62,7 +62,7 @@ button:disabled{opacity:.5;cursor:default}
 <body>
 <div class="wrap">
 <h1>Buku Prestasi Santri</h1>
-<div class="tabs" id="tabs"><button class="tab" id="tb1" data-tab="1">Pendaftaran</button><button class="tab" id="tb2" data-tab="2">Presensi</button><button class="tab" id="tb3" data-tab="3">Penilaian</button></div>
+<div class="tabs" id="tabs"><button class="tab" id="tb1" data-tab="1">Pendaftaran</button><button class="tab" id="tb4" data-tab="4">Data Santri</button><button class="tab" id="tb2" data-tab="2">Presensi</button><button class="tab" id="tb3" data-tab="3">Penilaian</button></div>
 <div class="card" id="fbar" hidden><label for="kf">Kelas</label><select id="kf"></select></div>
 
 <section id="t1">
@@ -71,6 +71,9 @@ button:disabled{opacity:.5;cursor:default}
 <details style="margin-top:8px"><summary>Data lengkap (opsional)</summary><div id="bioN"></div></details>
 <p id="err0" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><p id="ok0" class="note"></p>
 <button id="tambah" style="margin-top:8px;width:100%">Tambah santri</button></div>
+</section>
+
+<section id="t4" hidden>
 <div class="card"><h2 class="sec">Daftar santri</h2>
 <div class="row" style="margin-bottom:10px"><button id="naik" class="f">Naik kelas</button><button id="undoNaik" class="alt f" hidden>Batalkan kenaikan terakhir</button></div>
 <div id="sList"></div></div>
@@ -192,12 +195,12 @@ $("cpClose").onclick=()=>{$("cp").hidden=true};
 
 function build(){S.pres=rawP;S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));render()}
 function render(){
- for(const n of [1,2,3]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
+ for(const n of [1,2,3,4]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
  const ks=[...new Set([...S.santri.map(kl),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...KQ])].sort();
  if(KF&&!ks.includes(KF))KF="";
  $("kf").innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option ${k===KF?"selected":""}>${esc(k)}</option>`).join("");
  $("kls").innerHTML=ks.map(k=>`<option value="${esc(k)}">`).join("");
- $("fbar").hidden=TAB===1||!S.santri.length;
+ $("fbar").hidden=TAB===1||TAB===4||!S.santri.length;
  $("bulan").value=BL;$("pbulan").value=BL;
  const v=vis();
  if(!v.some(s=>s.id===S.aktif))S.aktif=v[0]?v[0].id:null;
