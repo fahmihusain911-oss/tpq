@@ -128,9 +128,7 @@ button:disabled{opacity:.5;cursor:default}
 <div class="f"><label for="jilid" id="jlL">Jilid</label><select id="jilid"><option>Jilid 1</option><option>Jilid 2</option><option>Jilid 3</option><option>Jilid 4</option><option>Jilid 5</option><option>Jilid 6</option><option>Ghorib</option><option>Tajwid</option></select></div>
 <div class="f" style="flex-basis:90px"><label for="hal">Dari hal.</label><input type="number" id="hal" min="1" max="60"></div>
 <div class="f" style="flex-basis:90px"><label for="hal2">Sampai hal.</label><input type="number" id="hal2" min="1" max="60" placeholder="sama"></div></div>
-<div class="row" style="margin-top:8px"><div class="f"><label for="status">Hasil</label><select id="status"><option>Lanjut</option><option>Ulang</option><option>Lulus jilid</option></select></div>
-</div>
-<div style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)"><div class="top" style="align-items:center;margin-bottom:8px"><span>Salah: <b id="slhN" style="font-size:20px">0</b></span><span>Nilai: <b id="slhV" style="font-size:20px;color:var(--green)">100</b></span></div><div class="row"><button type="button" id="slhPlus" class="f" style="background:var(--danger);padding:18px;font-size:18px;flex:2 1 160px">+ Salah (−2)</button><button type="button" id="slhMin" class="alt f">Kurangi</button></div></div>
+<div style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)"><div class="top" style="align-items:center;margin-bottom:8px"><span>Salah: <b id="slhN" style="font-size:20px">0</b></span><span>Nilai: <b id="slhV" style="font-size:20px;color:var(--green)">100</b></span><span>Hasil: <b id="slhH" style="font-size:20px"></b></span></div><div class="row"><button type="button" id="slhPlus" class="f" style="background:var(--danger);padding:18px;font-size:18px;flex:2 1 160px">+ Salah (−2)</button><button type="button" id="slhMin" class="alt f">Kurangi</button></div></div>
 <div style="margin-top:8px"><label for="cat">Catatan ustaz/ustazah</label><textarea id="cat" rows="2" placeholder="mis. panjang pendek masih tertukar"></textarea></div>
 <p id="err" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <button id="simpan" style="margin-top:8px;width:100%">Simpan setoran</button></div>
@@ -156,7 +154,7 @@ button:disabled{opacity:.5;cursor:default}
 <div id="ed" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ubah setoran</h2>
 <div class="row"><div class="f"><label for="eTgl">Tanggal</label><input type="date" id="eTgl"></div><div class="f"><label for="eJilid" id="eJL">Jilid</label><select id="eJilid"></select></div></div>
 <div class="row" style="margin-top:8px"><div class="f" style="flex-basis:90px"><label for="eHal">Dari hal.</label><input type="number" id="eHal" min="1" max="604"></div><div class="f" style="flex-basis:90px"><label for="eHal2">Sampai hal.</label><input type="number" id="eHal2" min="1" max="604"></div></div>
-<div class="row" id="eT" style="margin-top:8px"><div class="f"><label for="eStatus">Hasil</label><select id="eStatus"><option>Lanjut</option><option>Ulang</option><option>Lulus jilid</option></select></div><div class="f" style="flex-basis:90px"><label for="eSalah">Salah</label><input type="number" id="eSalah" min="0"></div><div class="f" style="flex-basis:90px"><label for="eNilai">Nilai</label><input type="number" id="eNilai" min="0" max="100"></div></div>
+<div class="row" id="eT" style="margin-top:8px"><div class="f"><label>Hasil (otomatis)</label><div id="eHasil" style="padding:9px 0;font-weight:700"></div></div><div class="f" style="flex-basis:90px"><label for="eSalah">Salah</label><input type="number" id="eSalah" min="0"></div><div class="f" style="flex-basis:90px"><label for="eNilai">Nilai</label><input type="number" id="eNilai" min="0" max="100"></div></div>
 <div id="eC" style="margin-top:8px"><label for="eCat">Catatan ustaz/ustazah</label><textarea id="eCat" rows="2"></textarea></div>
 <p id="eErr" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <div class="row" style="margin-top:8px"><button id="eOk" class="f">Simpan perubahan</button><button id="eNo" class="alt f">Batal</button></div></div></div>
@@ -264,7 +262,7 @@ function r3(){
  $("roMsg").hidden=!ro;
  $("fT").hidden=q||ro;$("fQ").hidden=!q||ro;$("wkCard").hidden=!q;$("srCard").hidden=!q;$("wCard").hidden=q;
  const ia=isA(c);
- if((JM==="a")!==ia){JM=ia?"a":"j";$("jilid").innerHTML=(ia?Array.from({length:30},(_,i)=>"Juz "+(i+1)):JL).map(j=>`<option>${j}</option>`).join("");$("jlL").textContent=ia?"Juz":"Jilid";$("fTt").textContent=ia?"Catat setoran Al-Qur'an":"Catat setoran Tilawati";$("status").innerHTML=`<option>Lanjut</option><option>Ulang</option><option>${ia?"Lulus juz":"Lulus jilid"}</option>`;TS=null}
+ if((JM==="a")!==ia){JM=ia?"a":"j";$("jilid").innerHTML=(ia?Array.from({length:30},(_,i)=>"Juz "+(i+1)):JL).map(j=>`<option>${j}</option>`).join("");$("jlL").textContent=ia?"Juz":"Jilid";$("fTt").textContent=ia?"Catat setoran Al-Qur'an":"Catat setoran Tilawati";TS=null}
  if(TS!==c.id){TS=c.id;SL=0;slhR();if(ia){const l=lastE(e),r=l&&/Juz (\d+)/.exec(l.jilid);if(r)$("jilid").value="Juz "+r[1]}else{const kk=nk(c.kelas);if(kk&&kk.n>=1&&kk.n<=6)$("jilid").value="Jilid "+kk.n}}
  $("judul").textContent=c.nama;$("jKelas").textContent=kl(c);
  $("jBio").innerHTML=[c.lengkap&&c.lengkap!==c.nama?esc(c.lengkap):"",c.wali?"Wali: "+esc(c.wali):"",c.hp?`<a href="https://wa.me/${waNum(c.hp)}" target="_blank" rel="noopener">${esc(c.hp)}</a>`:""].filter(Boolean).join(" · ");
@@ -423,10 +421,12 @@ $("akFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f||!DB)
   const sz=Math.min(img.width,img.height);c.getContext("2d").drawImage(img,(img.width-sz)/2,(img.height-sz)/2,sz,sz,0,0,n,n);URL.revokeObjectURL(url);
   try{await DB.collection("ustaz").doc(MYMAIL).update({foto:c.toDataURL("image/jpeg",0.8)});$("akOk").textContent="Foto diperbarui."}catch(err){fail(err)}};
  img.onerror=()=>{$("akErr").textContent="Foto tidak bisa dibaca. Coba foto lain."};img.src=url};
-function slhR(){$("slhN").textContent=SL;$("slhV").textContent=Math.max(0,100-2*SL)}
+const hasil=n=>+n>70?"Lanjut":"Ulang";
+function slhR(){const v=Math.max(0,100-2*SL),h=hasil(v);$("slhN").textContent=SL;$("slhV").textContent=v;$("slhH").textContent=h;$("slhH").style.color=h==="Ulang"?"var(--danger)":"var(--green)"}
 $("slhPlus").onclick=()=>{SL++;slhR();if(navigator.vibrate)navigator.vibrate(25)};
 $("slhMin").onclick=()=>{if(SL>0)SL--;slhR()};
-$("eSalah").oninput=()=>{const v=$("eSalah").value;if(v!=="")$("eNilai").value=Math.max(0,100-2*+v)};
+const eH=()=>{const n=$("eNilai").value;if(n!=="")$("eHasil").textContent=hasil(n)};
+$("eSalah").oninput=()=>{const v=$("eSalah").value;if(v!=="")$("eNilai").value=Math.max(0,100-2*+v);eH()};$("eNilai").oninput=eH;
 $("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){TAB=+b.dataset.tab;render();window.scrollTo(0,0)}};
 $("kf").onchange=e=>{KF=e.target.value;render()};
 const setBL=e=>{BL=e.target.value||BL;render()};
@@ -463,15 +463,15 @@ $("simpan").onclick=async()=>{
  if(!WD(t)){$("err").textContent="Ngaji hanya Senin sampai Jumat. Pilih tanggal hari kerja.";return}
  if(n!==""&&(+n<0||+n>100)){$("err").textContent="Nilai harus 0 sampai 100.";return}
  $("err").textContent="";
- const id=String(Date.now()),d={sid:c.id,tgl:t,jilid:$("jilid").value,hal:$("hal").value,hal2:$("hal2").value||$("hal").value,status:$("status").value,nilai:n,salah:SL,cat:$("cat").value.trim()};
+ const id=String(Date.now()),d={sid:c.id,tgl:t,jilid:$("jilid").value,hal:$("hal").value,hal2:$("hal2").value||$("hal").value,status:hasil(n),nilai:n,salah:SL,cat:$("cat").value.trim()};
  try{if(DB)await DB.collection("setoran").doc(id).set(d);else{c.entri.push({id,...d});local();render()}}catch(e){return fail(e)}
- ["hal","hal2","cat"].forEach(i=>$(i).value="");$("status").value="Lanjut";SL=0;slhR();
+ ["hal","hal2","cat"].forEach(i=>$(i).value="");SL=0;slhR();
 };
 let EID=null;
-function openEd(x,q){const a=isA(cur()),jz=q||a;EID=x.id;$("eTgl").value=x.tgl;$("eJL").textContent=jz?"Juz":"Jilid";$("eStatus").innerHTML=`<option>Lanjut</option><option>Ulang</option><option>${a?"Lulus juz":"Lulus jilid"}</option>`;
+function openEd(x,q){const a=isA(cur()),jz=q||a;EID=x.id;$("eTgl").value=x.tgl;$("eJL").textContent=jz?"Juz":"Jilid";
  $("eJilid").innerHTML=(jz?Array.from({length:30},(_,i)=>"Juz "+(i+1)):JL).map(j=>`<option${j===x.jilid?" selected":""}>${j}</option>`).join("");
  $("eHal").value=x.hal||"";$("eHal2").value=x.hal2||x.hal||"";$("eT").hidden=q;$("eC").hidden=q;
- $("eStatus").value=x.status||"Lanjut";$("eNilai").value=x.nilai;$("eSalah").value=x.salah==null?"":x.salah;$("eCat").value=x.cat||"";$("eErr").textContent="";$("ed").hidden=false}
+ $("eHasil").textContent=x.nilai!==""&&x.nilai!=null?hasil(x.nilai):(x.status||"-");$("eNilai").value=x.nilai;$("eSalah").value=x.salah==null?"":x.salah;$("eCat").value=x.cat||"";$("eErr").textContent="";$("ed").hidden=false}
 $("eNo").onclick=()=>{$("ed").hidden=true};
 $("eOk").onclick=async()=>{const c=cur(),old=c&&c.entri.find(x=>x.id===EID);if(!old)return;const q=isQ(c);
  const t=$("eTgl").value,h=$("eHal").value,h2=$("eHal2").value,n=$("eNilai").value,E=m=>{$("eErr").textContent=m};
@@ -479,7 +479,7 @@ $("eOk").onclick=async()=>{const c=cur(),old=c&&c.entri.find(x=>x.id===EID);if(!
  if(!WD(t))return E("Ngaji hanya Senin sampai Jumat. Pilih tanggal hari kerja.");
  if(h2&&+h2<+h)return E("Halaman sampai tidak boleh lebih kecil dari halaman dari.");
  if(!q&&n!==""&&(+n<0||+n>100))return E("Nilai harus 0 sampai 100.");
- const d={sid:c.id,tgl:t,jilid:$("eJilid").value,hal:h,hal2:h2||h,status:q?old.status:$("eStatus").value,nilai:q?"":n,salah:q?"":($("eSalah").value===""?"":+$("eSalah").value),cat:q?"":$("eCat").value.trim(),selesai:!!old.selesai};
+ const d={sid:c.id,tgl:t,jilid:$("eJilid").value,hal:h,hal2:h2||h,status:q?old.status:(n===""?old.status:hasil(n)),nilai:q?"":n,salah:q?"":($("eSalah").value===""?"":+$("eSalah").value),cat:q?"":$("eCat").value.trim(),selesai:!!old.selesai};
  try{if(DB)await DB.collection("setoran").doc(EID).set(d);else{Object.assign(old,d);local();render()}}catch(x){return fail(x)}
  $("ed").hidden=true};
 $("list").onclick=async e=>{const ed=e.target.closest("[data-edit]"),b=e.target.closest("[data-del]");
