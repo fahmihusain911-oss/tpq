@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Buku Prestasi Santri Tilawati</title>
+<title>Na Bi Sa · Rekap Santri Tilawati</title>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#e8f2ff;--card:#ffffff;--ink:#0f2a47;--mute:#587394;--line:#c9ddf6;--green:#1a73e8;--gold:#d98a00;--danger:#d93636;--soft:#dcebff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -61,7 +61,7 @@ button:disabled{opacity:.5;cursor:default}
 </head>
 <body>
 <div class="wrap">
-<h1>Buku Prestasi Santri</h1>
+<h1>Na Bi Sa · Rekap Santri</h1>
 <div class="tabs" id="tabs"><button class="tab" id="tb1" data-tab="1">Pendaftaran</button><button class="tab" id="tb4" data-tab="4">Data Santri</button><button class="tab" id="tb2" data-tab="2">Presensi</button><button class="tab" id="tb3" data-tab="3">Penilaian</button><button class="tab" id="tb5" data-tab="5">Akun</button></div>
 <p class="note" id="roleNote" hidden style="margin:-4px 0 10px"></p>
 <div class="card" id="fbar" hidden><label for="kf">Kelas</label><select id="kf"></select></div>
@@ -95,7 +95,8 @@ button:disabled{opacity:.5;cursor:default}
 <label style="margin-top:8px">Kelas yang diajar</label><p class="note" id="akKelas" style="margin:0"></p><p class="note" style="margin:0;font-size:12px">Diatur oleh admin.</p>
 <p id="akErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><p id="akOk" class="note"></p>
 <button id="akSimpan" style="width:100%;margin-top:8px">Simpan profil</button></div>
-<div class="card" id="uzCard" hidden><h2 class="sec">Pengaturan ustaz/ustazah</h2><p class="note" style="margin:0 0 8px">Tentukan kelas yang boleh diubah tiap ustaz/ustazah. Semua ustaz/ustazah tetap bisa melihat semua data.</p><div id="uzList"></div><button class="alt" id="uzAdd" style="width:100%;margin-top:8px">Tambah ustaz/ustazah</button></div><button class="alt" id="keluar" hidden style="width:100%;margin-bottom:14px">Keluar akun</button>
+<div class="card" id="uzCard" hidden><h2 class="sec">Pengaturan ustaz/ustazah</h2><p class="note" style="margin:0 0 8px">Tentukan kelas yang boleh diubah tiap ustaz/ustazah. Semua ustaz/ustazah tetap bisa melihat semua data.</p><div id="uzList"></div><button class="alt" id="uzAdd" style="width:100%;margin-top:8px">Tambah ustaz/ustazah</button></div><div class="card" id="pvCard" hidden><h2 class="sec">Kelas khusus admin</h2><p class="note" style="margin:0 0 8px">Kelas yang dicentang disembunyikan dari semua ustaz/ustazah. Bagi mereka kelas itu seakan-akan tidak ada. Hanya admin yang melihatnya.</p><div id="pvList"></div></div>
+<button class="alt" id="keluar" hidden style="width:100%;margin-bottom:14px">Keluar akun</button>
 </section>
 
 <section id="t2" hidden>
@@ -143,7 +144,7 @@ button:disabled{opacity:.5;cursor:default}
 </section>
 </div>
 
-<div id="login" class="ov" hidden style="background:var(--bg);z-index:60"><div class="card" style="max-width:360px;width:100%;margin:auto"><h1 style="font-size:26px;margin:0 0 4px">Buku Prestasi Santri</h1><p class="note" style="margin:0 0 12px">Masuk dengan akun TPQ.</p><label for="lgU">Nama pengguna</label><input id="lgU" autocomplete="username" autocapitalize="none"><label for="lgP" style="margin-top:8px">Kata sandi</label><input id="lgP" type="password" autocomplete="current-password"><p id="lgErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><button id="lgOk" style="width:100%;margin-top:8px">Masuk</button></div></div>
+<div id="login" class="ov" hidden style="background:var(--bg);z-index:60"><div class="card" style="max-width:360px;width:100%;margin:auto"><h1 style="font-size:26px;margin:0 0 4px">Na Bi Sa · Rekap Santri</h1><p class="note" style="margin:0 0 12px">Masuk dengan akun TPQ.</p><label for="lgU">Nama pengguna</label><input id="lgU" autocomplete="username" autocapitalize="none"><label for="lgP" style="margin-top:8px">Kata sandi</label><input id="lgP" type="password" autocomplete="current-password"><p id="lgErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><button id="lgOk" style="width:100%;margin-top:8px">Masuk</button></div></div>
 <div id="uz" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ustaz/ustazah</h2><label for="uzU">Nama pengguna (yang dipakai login)</label><input id="uzU" autocapitalize="none"><label for="uzR" style="margin-top:8px">Peran</label><select id="uzR"><option value="ustaz">Ustaz/ustazah (kelas tertentu)</option><option value="admin">Admin (semua kelas)</option></select><div id="uzKw" style="margin-top:8px"><label>Kelas yang dipegang</label><div id="uzK" style="max-height:30vh;overflow:auto"></div></div><p id="uzErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><div class="row" style="margin-top:8px"><button id="uzOk" class="f">Simpan</button><button id="uzNo" class="alt f">Batal</button></div></div></div>
 <div id="us" class="ov" hidden><div class="card" style="max-width:440px;width:100%;margin:auto"><h2 class="sec">Data santri</h2>
 <label for="uNama">Nama panggilan</label><input id="uNama"><label for="uKelas" style="margin-top:8px">Kelas</label><input id="uKelas" list="kls">
@@ -172,6 +173,7 @@ try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.santri=o.san
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({santri:S.santri,aktif:S.aktif,pres:S.pres,sert:S.sert,naik:S.naik}))}catch(e){}};
 const kl=s=>s.kelas||"Tanpa kelas";
 const sdoc=(s,o={})=>({nama:s.nama,kelas:s.kelas||"",hist:s.hist||[],lengkap:s.lengkap||"",jk:s.jk||"",lahir:s.lahir||"",wali:s.wali||"",hp:s.hp||"",alamat:s.alamat||"",masuk:s.masuk||"",ket:s.ket||"",...o});
+const hid=k=>!isAdm()&&rawPR.includes(k||"");
 const isAdm=()=>!DB||!!(ME&&ME.role==="admin");
 const canK=k=>!DB||isAdm()||!!(ME&&(ME.kelas||[]).includes(k||""));
 const canS=s=>canK(s.kelas);
@@ -187,8 +189,8 @@ const pos=e=>{const l=lastE(e);return l?pe(l):"-"};
 const avg=a=>{const n=a.filter(x=>x.nilai!==""&&x.nilai!=null);return n.length?Math.round(n.reduce((t,x)=>t+ +x.nilai,0)/n.length):"-"};
 const low=v=>typeof v==="number"&&v<85;
 const JL=["Jilid 1","Jilid 2","Jilid 3","Jilid 4","Jilid 5","Jilid 6","Ghorib","Tajwid"];
-const KQ=["Tahfiz","Tahsin"];
-const isQ=s=>/tahsin|tahfi[dz]/i.test(s.kelas||"");
+const KQ=[];
+const isQ=s=>/tahsin|tahfi[dz]|\btto\b/i.test(s.kelas||"");
 const isA=s=>!isQ(s)&&/qur.?an/i.test(s.kelas||"");
 const jo=j=>{const i=JL.indexOf(j);if(i>=0)return i;const m=/Juz (\d+)/.exec(j);return m?100+ +m[1]:999};
 const fmtD=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -216,12 +218,13 @@ $("cpCopy").onclick=async()=>{if(RS){doRestore();return}const x=$("cpX");x.focus
  $("cpMsg").textContent=ok?"Tersalin. Tempel di WhatsApp atau catatan.":"Belum bisa menyalin otomatis. Tekan lama teks di atas lalu pilih Salin."};
 $("cpClose").onclick=()=>{$("cp").hidden=true};
 
-function build(){S.pres=rawP;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:m.kelas||[],sebut:m.sebut||""}:null})();S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));render()}
+function build(){S.pres=rawP;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:m.kelas||[],sebut:m.sebut||""}:null})();S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));
+ S.santri=S.santri.filter(s=>!hid(s.kelas));render()}
 function render(){
  for(const n of [1,2,3,4,5]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
  const rn=$("roleNote");
  if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz/ustazah, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin.":(ME.sebut||"Ustaz")+" kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")}else rn.hidden=true;
- const ks=[...new Set([...S.santri.map(kl),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...KQ])].sort();
+ const ks=[...new Set([...S.santri.map(kl),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...KQ])].filter(k=>!hid(k)).sort();
  if(KF&&!ks.includes(KF))KF="";
  $("kf").innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option ${k===KF?"selected":""}>${esc(k)}</option>`).join("");
  $("kls").innerHTML=ks.map(k=>`<option value="${esc(k)}">`).join("");
@@ -231,9 +234,9 @@ function render(){
  if(!v.some(s=>s.id===S.aktif))S.aktif=v[0]?v[0].id:null;
  r1();r2();r3();rAk();
 }
-const OPEN={};let SL=0,TS=null,rawN=null,JM="j",rawU=[],ME=null,MYMAIL="",AKF=false;
+const OPEN={};let SL=0,TS=null,rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
 function r1(){
- $("undoNaik").hidden=!S.naik||!isAdm();uzR();
+ $("undoNaik").hidden=!S.naik||!isAdm();uzR();pvR();
  if(!S.santri.length){$("sList").innerHTML='<div class="empty">Belum ada santri terdaftar.</div>';return}
  const g={};S.santri.forEach(s=>(g[kl(s)]=g[kl(s)]||[]).push(s));
  $("sList").innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).map(k=>{
@@ -368,7 +371,8 @@ function openUs(c){UID=c.id;$("uNama").value=c.nama;$("uKelas").value=c.kelas||"
 $("uNo").onclick=()=>{$("us").hidden=true};
 $("uOk").onclick=async()=>{const c=S.santri.find(x=>x.id===UID);if(!c)return;const nm=$("uNama").value.trim();
  if(!nm){$("uErr").textContent="Isi nama santri.";return}
- const kk=$("uKelas").value.trim(),nh=(c.hist||[]).map((x,i,a)=>i===a.length-1?{...x,k:kk||"Tanpa kelas"}:x);
+ const kk=$("uKelas").value.trim();if(hid(kk)){$("uErr").textContent="Kelas tidak tersedia.";return}
+ const nh=(c.hist||[]).map((x,i,a)=>i===a.length-1?{...x,k:kk||"Tanpa kelas"}:x);
  const d=sdoc(c,{nama:nm,kelas:kk,hist:nh,...bioGet("u")});
  try{if(DB)await DB.collection("santri").doc(c.id).set(d);else{Object.assign(c,d);local();render()}}catch(x){return fail(x)}
  $("us").hidden=true};
@@ -427,6 +431,14 @@ $("slhPlus").onclick=()=>{SL++;slhR();if(navigator.vibrate)navigator.vibrate(25)
 $("slhMin").onclick=()=>{if(SL>0)SL--;slhR()};
 const eH=()=>{const n=$("eNilai").value;if(n!=="")$("eHasil").textContent=hasil(n)};
 $("eSalah").oninput=()=>{const v=$("eSalah").value;if(v!=="")$("eNilai").value=Math.max(0,100-2*+v);eH()};$("eNilai").oninput=eH;
+function pvR(){
+ $("pvCard").hidden=!(DB&&isAdm());
+ if(!DB||!isAdm())return;
+ const all=[...new Set([...S.santri.map(s=>s.kelas||""),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...rawPR])].filter(k=>k!=="Tanpa kelas").sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+ $("pvList").innerHTML=all.length?all.map(k=>`<label class="ck" style="margin:6px 0"><input type="checkbox" data-pv="${esc(k)}"${rawPR.includes(k)?" checked":""}> ${esc(k||"Tanpa kelas")}</label>`).join(""):'<div class="empty">Belum ada kelas.</div>';
+}
+$("pvList").onchange=async()=>{const ks=[...$("pvList").querySelectorAll("[data-pv]:checked")].map(i=>i.dataset.pv);
+ try{await DB.collection("meta").doc("privat").set({kelas:ks})}catch(e){fail(e)}};
 $("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){TAB=+b.dataset.tab;render();window.scrollTo(0,0)}};
 $("kf").onchange=e=>{KF=e.target.value;render()};
 const setBL=e=>{BL=e.target.value||BL;render()};
@@ -438,6 +450,7 @@ $("tambah").onclick=async()=>{
  if(!canReg()){$("err0").textContent="Akun Anda belum terdaftar sebagai ustaz/ustazah.";return}
  if(!n){$("err0").textContent="Isi nama santri.";return}
  $("err0").textContent="";const k=$("kelas").value.trim(),id=String(Date.now());
+ if(hid(k)){$("err0").textContent="Kelas tidak tersedia.";return}
  try{if(DB)await DB.collection("santri").doc(id).set(sdoc({nama:n,kelas:k,...bioGet("n")}));else{S.santri.push({id,nama:n,kelas:k,...bioGet("n"),entri:[]});local();render()}}catch(e){return fail(e)}
  $("nama").value="";BK.forEach(k=>{$("n"+k).value=""});$("ok0").textContent=n+" berhasil didaftarkan.";
 };
@@ -513,9 +526,9 @@ function startCloud(fs){
  const sub=(n,f)=>fs.collection(n).onSnapshot(q=>{f(q);build()},fail);
  const rows=q=>q.docs.map(d=>({id:d.id,...d.data()}));
  UN=[sub("santri",q=>{rawS=rows(q)}),sub("setoran",q=>{rawE=rows(q)}),sub("presensi",q=>{rawP=rows(q)}),sub("sertifikasi",q=>{rawC=rows(q)}),sub("ustaz",q=>{rawU=rows(q)}),
-  sub("meta",q=>{const d=q.docs.find(x=>x.id==="naik");try{rawN=d?{tgl:d.data().tgl,map:JSON.parse(d.data().map)}:null}catch(e){rawN=null}})];
+  sub("meta",q=>{const pv=q.docs.find(x=>x.id==="privat");rawPR=pv&&Array.isArray(pv.data().kelas)?pv.data().kelas:[];const d=q.docs.find(x=>x.id==="naik");try{rawN=d?{tgl:d.data().tgl,map:JSON.parse(d.data().map)}:null}catch(e){rawN=null}})];
 }
-function stopCloud(){UN.forEach(f=>f());UN=[];DB=null;rawU=[];ME=null;MYMAIL="";AKF=false;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;render()}
+function stopCloud(){UN.forEach(f=>f());UN=[];DB=null;rawU=[];rawPR=[];ME=null;MYMAIL="";AKF=false;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;render()}
 (function(){
  if(!FCFG.apiKey||FCFG.apiKey==="ISI")return;
  if(!window.firebase){ask("Layanan online tidak bisa dimuat. Periksa koneksi internet lalu buka ulang aplikasi.",{cancel:false});return}
