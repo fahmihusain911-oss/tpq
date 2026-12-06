@@ -71,7 +71,7 @@ button:disabled{opacity:.5;cursor:default}
 <p id="err0" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><p id="ok0" class="note"></p>
 <button id="tambah" style="margin-top:8px;width:100%">Tambah santri</button></div>
 <div class="card"><h2 class="sec">Daftar santri</h2>
-<div class="row" style="margin-bottom:10px"><button id="naik" class="f">Naik jilid</button><button id="undoNaik" class="alt f" hidden>Batalkan kenaikan terakhir</button></div>
+<div class="row" style="margin-bottom:10px"><button id="naik" class="f">Naik kelas</button><button id="undoNaik" class="alt f" hidden>Batalkan kenaikan terakhir</button></div>
 <div id="sList"></div></div>
 <div class="card"><h2 class="sec">Cadangan data</h2><p class="note" style="margin:0 0 8px">Menyalin seluruh data sebagai teks untuk disimpan di catatan atau WhatsApp.</p><div class="row"><button class="alt f" id="salin">Salin cadangan</button><button class="alt f" id="pulih">Pulihkan</button></div><button class="alt" id="keluar" hidden style="width:100%;margin-top:8px">Keluar</button></div>
 </section>
@@ -122,7 +122,7 @@ button:disabled{opacity:.5;cursor:default}
 </div>
 
 <div id="login" class="ov" hidden style="background:var(--bg);z-index:60"><div class="card" style="max-width:360px;width:100%;margin:auto"><h1 style="font-size:26px;margin:0 0 4px">Buku Prestasi Santri</h1><p class="note" style="margin:0 0 12px">Masuk dengan akun TPQ.</p><label for="lgU">Nama pengguna</label><input id="lgU" autocomplete="username" autocapitalize="none"><label for="lgP" style="margin-top:8px">Kata sandi</label><input id="lgP" type="password" autocomplete="current-password"><p id="lgErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><button id="lgOk" style="width:100%;margin-top:8px">Masuk</button></div></div>
-<div id="nk" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Naik jilid</h2><p class="note" style="margin:0 0 8px">Centang santri yang lulus munaqosyah dan naik jilid. Yang tidak dicentang tetap di kelasnya.</p><div id="nkList" style="max-height:50vh;overflow:auto"></div><div class="row" style="margin-top:10px"><button id="nkOk" class="f"></button><button id="nkNo" class="alt f">Batal</button></div></div></div>
+<div id="nk" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Naik kelas</h2><p class="note" style="margin:0 0 8px">Centang santri yang naik, lalu pilih kelas tujuannya. Setoran dan rekap kelas sebelumnya tetap tersimpan.</p><div id="nkList" style="max-height:45vh;overflow:auto"></div><label for="nkDest" style="margin-top:10px">Naik ke kelas</label><input id="nkDest" list="kls3" placeholder="Pilih atau ketik kelas tujuan"><datalist id="kls3"></datalist><div class="row" style="margin-top:10px"><button id="nkOk" class="f"></button><button id="nkNo" class="alt f">Batal</button></div></div></div>
 <div id="ed" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ubah setoran</h2>
 <div class="row"><div class="f"><label for="eTgl">Tanggal</label><input type="date" id="eTgl"></div><div class="f"><label for="eJilid" id="eJL">Jilid</label><select id="eJilid"></select></div></div>
 <div class="row" style="margin-top:8px"><div class="f" style="flex-basis:90px"><label for="eHal">Dari hal.</label><input type="number" id="eHal" min="1" max="604"></div><div class="f" style="flex-basis:90px"><label for="eHal2">Sampai hal.</label><input type="number" id="eHal2" min="1" max="604"></div></div>
@@ -143,6 +143,8 @@ let S={santri:[],aktif:null,pres:[],sert:[]},DB=null,rawS=[],rawE=[],rawP=[],raw
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.santri=o.santri||[];S.aktif=o.aktif;S.pres=o.pres||[];S.sert=o.sert||[];S.naik=o.naik||null}}catch(e){}
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({santri:S.santri,aktif:S.aktif,pres:S.pres,sert:S.sert,naik:S.naik}))}catch(e){}};
 const kl=s=>s.kelas||"Tanpa kelas";
+const kelasPada=(s,t)=>{const h=s.hist;if(!h||!h.length)return kl(s);let k=h[0].k;for(const x of h)if(x.dari<=t)k=x.k;return k};
+const kelasBulan=(s,ym)=>{const o=new Set([kelasPada(s,ym+"-01")]);(s.hist||[]).forEach(x=>{if(x.dari.startsWith(ym))o.add(x.k)});return o};
 const vis=()=>S.santri.filter(s=>!KF||kl(s)===KF);
 const cur=()=>S.santri.find(x=>x.id===S.aktif);
 const lastE=e=>[...e].sort((x,y)=>y.tgl.localeCompare(x.tgl)||y.id-x.id)[0];
@@ -181,10 +183,10 @@ $("cpCopy").onclick=async()=>{if(RS){doRestore();return}const x=$("cpX");x.focus
  $("cpMsg").textContent=ok?"Tersalin. Tempel di WhatsApp atau catatan.":"Belum bisa menyalin otomatis. Tekan lama teks di atas lalu pilih Salin."};
 $("cpClose").onclick=()=>{$("cp").hidden=true};
 
-function build(){S.pres=rawP;S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({id:d.id,nama:d.nama,kelas:d.kelas||"",entri:rawE.filter(e=>e.sid===d.id)}));render()}
+function build(){S.pres=rawP;S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));render()}
 function render(){
  for(const n of [1,2,3]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
- const ks=[...new Set([...S.santri.map(kl),...KQ])].sort();
+ const ks=[...new Set([...S.santri.map(kl),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...KQ])].sort();
  if(KF&&!ks.includes(KF))KF="";
  $("kf").innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option ${k===KF?"selected":""}>${esc(k)}</option>`).join("");
  $("kls").innerHTML=ks.map(k=>`<option value="${esc(k)}">`).join("");
@@ -204,22 +206,22 @@ function r1(){
   return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" style="align-items:center"><span>${i+1}. <b>${esc(s.nama)}</b></span><span><button class="ed" data-ed="${s.id}">Ubah</button><button class="del" data-rm="${s.id}">Hapus</button></span></div>`).join("")}</details>`}).join("");
 }
 function r2(){
- const t=$("pTgl").value||today(),ok=WD(t),v=vis();
+ const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
  $("pAll").hidden=!ok||!v.length;
  $("pInfo").textContent=ok?new Date(t+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"Ngaji hanya Senin sampai Jumat. Pilih tanggal hari kerja.";
  $("pList").innerHTML=!ok?"":v.length?v.map(s=>{const p=pget(s.id,t);return `<div class="ent"><b>${esc(s.nama)}</b><div class="row" style="margin-top:4px">${ST.map(x=>`<button class="chip pb ${x}${p&&p.st===x?" on":""}" data-s="${s.id}" data-v="${x}">${x}</button>`).join("")}</div></div>`}).join(""):'<div class="empty">Belum ada santri. Daftarkan dulu di tab Pendaftaran.</div>';
  $("pTitle").textContent="Rekap kehadiran - "+bulanTxt(BL);
- $("pRk").innerHTML=v.map(s=>`<tr><td>${esc(s.nama)}</td>${ST.map(x=>`<td>${S.pres.filter(p=>p.sid===s.id&&p.tgl.startsWith(BL)&&p.st===x).length}</td>`).join("")}</tr>`).join("");
+ $("pRk").innerHTML=S.santri.filter(s=>!KF||kelasBulan(s,BL).has(KF)).map(s=>`<tr><td>${esc(s.nama)}</td>${ST.map(x=>`<td>${S.pres.filter(p=>p.sid===s.id&&p.tgl.startsWith(BL)&&p.st===x&&(!KF||kelasPada(s,p.tgl)===KF)).length}</td>`).join("")}</tr>`).join("");
 }
 function r3(){
  const c=cur(),v=vis();
  $("chips").innerHTML=v.map(s=>{const w=low(avg(s.entri));return `<button class="chip${s.id===S.aktif?" on":""}${w?" warn":""}" data-id="${s.id}">${w?"⚠ ":""}${esc(s.nama)}</button>`}).join("");
  const vt=v.filter(s=>!isQ(s)),vq=v.filter(isQ),wc=wk(today());
- $("kosong").hidden=!!v.length;$("main").hidden=!c;$("nCard").hidden=!vt.length;$("qCard").hidden=!vq.length;
+ $("kosong").hidden=!!v.length;$("main").hidden=!c;$("nCard").hidden=!S.santri.some(s=>!isQ(s)&&(!KF||kelasBulan(s,BL).has(KF)));$("qCard").hidden=!vq.length;
  $("qTitle").textContent="Setoran Tahsin dan Tahfiz - minggu "+wkTxt(wc);
  $("qRk").innerHTML=vq.map(s=>{const n=wkN(s.entri,wc),w=n<MIN;return `<tr${w?' class="low"':""}><td>${w?"⚠ ":""}${esc(s.nama)}<br><span class="note">${esc(kl(s))}</span></td><td>${esc(pos(s.entri))}</td><td>${n}/${MIN} ${w?"Belum":"Memenuhi"}</td></tr>`}).join("");
  $("nTitle").textContent="Rekap nilai - "+bulanTxt(BL);
- $("nRk").innerHTML=vt.map(s=>{const m=s.entri.filter(x=>x.tgl.startsWith(BL)),a=avg(m),w=low(a);return `<tr${w?' class="low"':""}><td>${w?"⚠ ":""}${esc(s.nama)}</td><td>${esc(pos(s.entri))}</td><td>${m.length}</td><td>${a}</td></tr>`}).join("");
+ $("nRk").innerHTML=S.santri.filter(s=>!isQ(s)&&(!KF||kelasBulan(s,BL).has(KF))).map(s=>{const m=s.entri.filter(x=>x.tgl.startsWith(BL)&&(!KF||kelasPada(s,x.tgl)===KF)),a=avg(m),w=low(a);return `<tr${w?' class="low"':""}><td>${w?"⚠ ":""}${esc(s.nama)}</td><td>${esc(pos(s.entri))}</td><td>${m.length}</td><td>${a}</td></tr>`}).join("");
  if(!c)return;
  const e=c.entri,nl=avg(e),q=isQ(c);
  $("fT").hidden=q;$("fQ").hidden=!q;$("wkCard").hidden=!q;$("srCard").hidden=!q;$("wCard").hidden=q;
@@ -257,43 +259,52 @@ $("simpanQ").onclick=async()=>{const c=cur();if(!c)return;const t=$("qTgl").valu
  try{if(DB)await DB.collection("setoran").doc(id).set(d);else{c.entri.push({id,...d});local();render()}}catch(e){return fail(e)}
  $("qHal").value="";$("qHal2").value=""};
 const nk=k=>{const m=/^(kelas\s*|jilid\s*)?(\d+)$/i.exec((k||"").trim());return m?{p:m[1]||"",n:+m[2]}:null};
-async function setKelas(s,kelas){if(DB)await DB.collection("santri").doc(s.id).set({nama:s.nama,kelas});else{s.kelas=kelas}}
-let NK=[];
-function nkCount(){const n=$("nkList").querySelectorAll("[data-nk]:checked").length;$("nkOk").textContent="Naikkan yang dicentang ("+n+")";$("nkOk").disabled=!n}
-$("naik").onclick=()=>{
- NK=S.santri.map(s=>({s,k:nk(s.kelas)})).filter(o=>o.k&&o.k.n>=1&&o.k.n<=5);
- const six=S.santri.filter(s=>{const k=nk(s.kelas);return k&&k.n===6}).length;
- if(!NK.length)return ask("Belum ada santri di kelas bernomor 1 sampai 5.",{cancel:false});
- const ns=[...new Set(NK.map(o=>o.k.n))].sort();
- $("nkList").innerHTML=ns.map(n=>{const L=NK.filter(o=>o.k.n===n).sort((a,b)=>a.s.nama.localeCompare(b.s.nama,"id"));
-  return `<div class="grp"><label class="ck" style="font-weight:700"><input type="checkbox" data-all="${n}"> Kelas ${n} → Kelas ${n+1} (${L.length})</label>${L.map(o=>{const ok=o.s.entri.some(x=>x.status==="Lulus jilid"&&x.jilid==="Jilid "+n);return `<div class="ent"><label class="ck"><input type="checkbox" data-nk="${o.s.id}"${ok?" checked":""}> ${esc(o.s.nama)}${ok?' <span class="tag">Lulus jilid</span>':""}</label></div>`}).join("")}</div>`}).join("")+(six?`<p class="note">${six} santri Kelas 6 tidak ditampilkan, atur manual.</p>`:"");
- nkCount();$("nk").hidden=false;
-};
-$("nkList").onchange=e=>{const t=e.target;if(t.dataset.all)t.closest(".grp").querySelectorAll("[data-nk]").forEach(i=>{i.checked=t.checked});nkCount()};
-$("nkNo").onclick=()=>{$("nk").hidden=true};
-$("nkOk").onclick=async()=>{
+let destAuto=true;
+function nkCount(){const n=$("nkList").querySelectorAll("[data-nk]:checked").length;$("nkOk").textContent="Naikkan yang dicentang ("+n+")";$("nkOk").disabled=!n||!$("nkDest").value.trim()}
+function nkSuggest(){
  const ids=[...$("nkList").querySelectorAll("[data-nk]:checked")].map(i=>i.dataset.nk);
- const todo=NK.filter(o=>ids.includes(o.s.id)).map(o=>({s:o.s,old:o.s.kelas,nw:o.k.p+(o.k.n+1)}));
- if(!todo.length)return;
+ const ks=[...new Set(S.santri.filter(s=>ids.includes(s.id)).map(s=>s.kelas||""))];
+ if(destAuto){const k=ks.length===1?nk(ks[0]):null;$("nkDest").value=k&&k.n>=1&&k.n<=5?k.p+(k.n+1):""}
+ nkCount()}
+$("naik").onclick=()=>{
+ if(!S.santri.length)return ask("Belum ada santri.",{cancel:false});
+ destAuto=true;$("nkDest").value="";
+ const ks=[...new Set(S.santri.map(kl))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+ $("kls3").innerHTML=ks.concat(KQ.filter(k=>!ks.includes(k))).map(k=>`<option value="${esc(k)}">`).join("");
+ $("nkList").innerHTML=ks.map(k=>{const L=S.santri.filter(s=>kl(s)===k).sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
+  return `<div class="grp"><label class="ck" style="font-weight:700"><input type="checkbox" data-all="${esc(k)}"> ${esc(k)} (${L.length})</label>${L.map(s=>{const n=nk(s.kelas),ok=n&&s.entri.some(x=>x.status==="Lulus jilid"&&x.jilid==="Jilid "+n.n);return `<div class="ent"><label class="ck"><input type="checkbox" data-nk="${s.id}"${ok?" checked":""}> ${esc(s.nama)}${ok?' <span class="tag">Lulus jilid</span>':""}</label></div>`}).join("")}</div>`}).join("");
+ nkSuggest();$("nk").hidden=false;
+};
+$("nkList").onchange=e=>{const t=e.target;if(t.dataset.all!==undefined)t.closest(".grp").querySelectorAll("[data-nk]").forEach(i=>{i.checked=t.checked});nkSuggest()};
+$("nkDest").oninput=()=>{destAuto=false;nkCount()};
+$("nkNo").onclick=()=>{$("nk").hidden=true};
+async function pindah(s,k){const h=(s.hist&&s.hist.length)?[...s.hist]:[{k:kl(s),dari:"0000-01-01"}];h.push({k,dari:today()});
+ if(DB)await DB.collection("santri").doc(s.id).set({nama:s.nama,kelas:k,hist:h});else{s.kelas=k;s.hist=h;local()}}
+async function balik(s,o,m,tgl){let h=[...(s.hist||[])];const L=h[h.length-1];if(L&&L.k===m.n&&L.dari===tgl)h.pop();if(h.length===1&&h[0].dari==="0000-01-01")h=[];
+ if(DB)await DB.collection("santri").doc(s.id).set({nama:s.nama,kelas:o,hist:h});else{s.kelas=o;s.hist=h;local()}}
+$("nkOk").onclick=async()=>{
+ const dest=$("nkDest").value.trim();
+ const ids=[...$("nkList").querySelectorAll("[data-nk]:checked")].map(i=>i.dataset.nk);
+ const todo=S.santri.filter(s=>ids.includes(s.id)&&kl(s)!==dest);
+ if(!dest||!todo.length)return;
  $("nk").hidden=true;
  const map={};let err=null;
- try{for(const t of todo){await setKelas(t.s,t.nw);map[t.s.id]={o:t.old,n:t.nw}}}catch(e){err=e}
+ try{for(const s of todo){const o=s.kelas||"";await pindah(s,dest);map[s.id]={o,n:dest}}}catch(e){err=e}
  if(Object.keys(map).length){try{if(DB)await DB.collection("meta").doc("naik").set({tgl:today(),map:JSON.stringify(map)});else{S.naik={tgl:today(),map};local()}}catch(e){err=err||e}}
  TS=null;render();
  if(err)return fail(err);
- const n=Object.keys(map).length;
- ask("Selesai. "+n+" santri naik jilid, "+(NK.length-n)+" tetap di kelasnya.",{cancel:false});
+ ask("Selesai. "+Object.keys(map).length+" santri naik ke "+dest+". Data kelas sebelumnya tetap tersimpan.",{cancel:false});
 };
 $("undoNaik").onclick=async()=>{const nv=S.naik;if(!nv)return;
- if(!(await ask("Batalkan kenaikan jilid tanggal "+new Date(nv.tgl+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+"? Santri yang dinaikkan dikembalikan ke kelas sebelumnya.",{ok:"Batalkan"})))return;
+ if(!(await ask("Batalkan kenaikan kelas tanggal "+new Date(nv.tgl+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+"? Santri yang dinaikkan dikembalikan ke kelas sebelumnya.",{ok:"Batalkan"})))return;
  let n=0;
- try{for(const id of Object.keys(nv.map)){const s=S.santri.find(x=>x.id===id),m=nv.map[id];if(s&&s.kelas===m.n){await setKelas(s,m.o);n++}}
+ try{for(const id of Object.keys(nv.map)){const s=S.santri.find(x=>x.id===id),m=nv.map[id];if(s&&s.kelas===m.n){await balik(s,m.o,m,nv.tgl);n++}}
   if(DB)await DB.collection("meta").doc("naik").delete();else{S.naik=null;local()}}catch(e){return fail(e)}
  TS=null;render();ask(n+" santri dikembalikan ke kelas sebelumnya.",{cancel:false});
 };
 async function doRestore(){try{const o=JSON.parse($("cpX").value);if(!Array.isArray(o.santri))throw 0;
   if(DB){$("cpMsg").textContent="Mengimpor, mohon tunggu...";$("cpCopy").disabled=true;
-   try{for(const s of o.santri){await DB.collection("santri").doc(s.id).set({nama:s.nama,kelas:s.kelas||""});for(const x of (s.entri||[]))await DB.collection("setoran").doc(x.id).set({sid:s.id,tgl:x.tgl,jilid:x.jilid,hal:x.hal||"",hal2:x.hal2||x.hal||"",status:x.status||"Lanjut",nilai:x.nilai==null?"":x.nilai,cat:x.cat||""})}
+   try{for(const s of o.santri){await DB.collection("santri").doc(s.id).set({nama:s.nama,kelas:s.kelas||"",hist:s.hist||[]});for(const x of (s.entri||[]))await DB.collection("setoran").doc(x.id).set({sid:s.id,tgl:x.tgl,jilid:x.jilid,hal:x.hal||"",hal2:x.hal2||x.hal||"",status:x.status||"Lanjut",nilai:x.nilai==null?"":x.nilai,cat:x.cat||""})}
    for(const p of (o.pres||[]))await DB.collection("presensi").doc(p.id).set({sid:p.sid,tgl:p.tgl,st:p.st});
    for(const c of (o.sert||[]))await DB.collection("sertifikasi").doc(c.id).set({sid:c.sid,juz:String(c.juz),cek:!!c.cek,ket:c.ket||""})}
    finally{$("cpCopy").disabled=false}
@@ -324,7 +335,8 @@ $("sList").onclick=async e=>{
  if(ed){const c=S.santri.find(x=>x.id===ed.dataset.ed);if(!c)return;
   const nm=await ask("Nama santri:",{input:c.nama});if(nm===null||!nm.trim())return;
   const k=await ask("Kelas untuk "+nm.trim()+":",{input:c.kelas||""});if(k===null)return;
-  try{if(DB)await DB.collection("santri").doc(c.id).set({nama:nm.trim(),kelas:k.trim()});else{c.nama=nm.trim();c.kelas=k.trim();local();render()}}catch(x){fail(x)}}
+  const kk=k.trim(),nh=(c.hist||[]).map((x,i,a)=>i===a.length-1?{...x,k:kk||"Tanpa kelas"}:x);
+  try{if(DB)await DB.collection("santri").doc(c.id).set({nama:nm.trim(),kelas:kk,hist:nh});else{c.nama=nm.trim();c.kelas=kk;c.hist=nh;local();render()}}catch(x){fail(x)}}
  if(rm){const c=S.santri.find(x=>x.id===rm.dataset.rm);if(!c||!(await ask("Hapus "+c.nama+" beserta semua catatan dan presensinya?",{ok:"Hapus"})))return;
   try{if(DB){for(const x of c.entri)await DB.collection("setoran").doc(x.id).delete();for(const p of S.pres.filter(p=>p.sid===c.id))await DB.collection("presensi").doc(p.id).delete();for(const p of S.sert.filter(p=>p.sid===c.id))await DB.collection("sertifikasi").doc(p.id).delete();await DB.collection("santri").doc(c.id).delete()}
   else{S.sert=S.sert.filter(p=>p.sid!==c.id);S.pres=S.pres.filter(p=>p.sid!==c.id);S.santri=S.santri.filter(x=>x!==c);local();render()}}catch(x){fail(x)}}
