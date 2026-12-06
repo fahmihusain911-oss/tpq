@@ -146,6 +146,7 @@ button:disabled{opacity:.5;cursor:default}
 
 <div id="login" class="ov" hidden style="background:var(--bg);z-index:60"><div class="card" style="max-width:360px;width:100%;margin:auto"><h1 style="font-size:26px;margin:0 0 4px">Na Bi Sa · Rekap Santri</h1><p class="note" style="margin:0 0 12px">Masuk dengan akun TPQ.</p><label for="lgU">Nama pengguna</label><input id="lgU" autocomplete="username" autocapitalize="none"><label for="lgP" style="margin-top:8px">Kata sandi</label><input id="lgP" type="password" autocomplete="current-password"><p id="lgErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><button id="lgOk" style="width:100%;margin-top:8px">Masuk</button></div></div>
 <div id="uz" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ustaz/ustazah</h2><label for="uzU">Nama pengguna (yang dipakai login)</label><input id="uzU" autocapitalize="none"><label for="uzR" style="margin-top:8px">Peran</label><select id="uzR"><option value="ustaz">Ustaz/ustazah (kelas tertentu)</option><option value="admin">Admin (semua kelas)</option></select><div id="uzKw" style="margin-top:8px"><label>Kelas yang dipegang</label><div id="uzK" style="max-height:30vh;overflow:auto"></div></div><p id="uzErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><div class="row" style="margin-top:8px"><button id="uzOk" class="f">Simpan</button><button id="uzNo" class="alt f">Batal</button></div></div></div>
+<div id="sd" class="ov" hidden><div class="card" style="max-width:440px;width:100%;margin:auto"><h2 class="sec" id="sdT" style="margin-bottom:2px"></h2><p class="note" id="sdK" style="margin:0 0 10px"></p><div id="sdB"></div><div class="row" style="margin-top:12px"><button id="sdEd" class="f">Ubah</button><button id="sdDel" class="alt f" style="color:var(--danger);border-color:var(--danger)">Hapus</button><button id="sdNo" class="alt f">Tutup</button></div></div></div>
 <div id="us" class="ov" hidden><div class="card" style="max-width:440px;width:100%;margin:auto"><h2 class="sec">Data santri</h2>
 <label for="uNama">Nama panggilan</label><input id="uNama"><label for="uKelas" style="margin-top:8px">Kelas</label><input id="uKelas" list="kls">
 <div id="bioU" style="margin-top:8px"></div>
@@ -190,7 +191,7 @@ const avg=a=>{const n=a.filter(x=>x.nilai!==""&&x.nilai!=null);return n.length?M
 const low=v=>typeof v==="number"&&v<85;
 const JL=["Jilid 1","Jilid 2","Jilid 3","Jilid 4","Jilid 5","Jilid 6","Ghorib","Tajwid"];
 const KQ=[];
-const isQ=s=>/tahsin|tahfi[dz]|\btto\b/i.test(s.kelas||"");
+const isQ=s=>/\btto\b/i.test(s.kelas||"");
 const isA=s=>!isQ(s)&&/qur.?an/i.test(s.kelas||"");
 const jo=j=>{const i=JL.indexOf(j);if(i>=0)return i;const m=/Juz (\d+)/.exec(j);return m?100+ +m[1]:999};
 const fmtD=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -241,7 +242,7 @@ function r1(){
  const g={};S.santri.forEach(s=>(g[kl(s)]=g[kl(s)]||[]).push(s));
  $("sList").innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).map(k=>{
   const L=g[k].sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
-  return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" style="align-items:center"><span>${i+1}. <b>${esc(s.nama)}</b>${s.wali||s.hp?`<br><span class="note">${esc(s.wali||"")}${s.wali&&s.hp?" · ":""}${s.hp?`<a href="https://wa.me/${waNum(s.hp)}" target="_blank" rel="noopener">${esc(s.hp)}</a>`:""}</span>`:""}</span><span>${canS(s)?`<button class="ed" data-ed="${s.id}">Ubah</button>`:`<span class="note">🔒</span>`}${isAdm()?`<button class="del" data-rm="${s.id}">Hapus</button>`:""}</span></div>`).join("")}</details>`}).join("");
+  return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" data-sd="${s.id}" style="align-items:center;cursor:pointer"><span>${i+1}. <b>${esc(s.nama)}</b>${s.wali||s.hp?`<br><span class="note">${esc(s.wali||"")}${s.wali&&s.hp?" · ":""}${s.hp?`<a href="https://wa.me/${waNum(s.hp)}" target="_blank" rel="noopener">${esc(s.hp)}</a>`:""}</span>`:""}</span><span class="note" style="font-size:22px">›</span></div>`).join("")}</details>`}).join("");
 }
 function r2(){
  const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
@@ -256,7 +257,7 @@ function r3(){
  $("chips").innerHTML=v.map(s=>{const w=low(avg(s.entri));return `<button class="chip${s.id===S.aktif?" on":""}${w?" warn":""}" data-id="${s.id}">${w?"⚠ ":""}${esc(s.nama)}</button>`}).join("");
  const vt=v.filter(s=>!isQ(s)),vq=v.filter(isQ),wc=wk(today());
  $("kosong").hidden=!!v.length;$("main").hidden=!c;$("nCard").hidden=!S.santri.some(s=>!isQ(s)&&(!KF||kelasBulan(s,BL).has(KF)));$("qCard").hidden=!vq.length;
- $("qTitle").textContent="Setoran Tahsin dan Tahfiz - minggu "+wkTxt(wc);
+ $("qTitle").textContent="Setoran TTO - minggu "+wkTxt(wc);
  $("qRk").innerHTML=vq.map(s=>{const n=wkN(s.entri,wc),w=n<MIN;return `<tr${w?' class="low"':""}><td>${w?"⚠ ":""}${esc(s.nama)}<br><span class="note">${esc(kl(s))}</span></td><td>${esc(pos(s.entri))}</td><td>${n}/${MIN} ${w?"Belum":"Memenuhi"}</td></tr>`}).join("");
  $("nTitle").textContent="Rekap nilai - "+bulanTxt(BL);
  $("nRk").innerHTML=S.santri.filter(s=>!isQ(s)&&(!KF||kelasBulan(s,BL).has(KF))).map(s=>{const m=s.entri.filter(x=>x.tgl.startsWith(BL)&&(!KF||kelasPada(s,x.tgl)===KF)),a=avg(m),w=low(a);return `<tr${w?' class="low"':""}><td>${w?"⚠ ":""}${esc(s.nama)}</td><td>${esc(pos(s.entri))}</td><td>${m.length}</td><td>${a}</td></tr>`}).join("");
@@ -454,13 +455,27 @@ $("tambah").onclick=async()=>{
  try{if(DB)await DB.collection("santri").doc(id).set(sdoc({nama:n,kelas:k,...bioGet("n")}));else{S.santri.push({id,nama:n,kelas:k,...bioGet("n"),entri:[]});local();render()}}catch(e){return fail(e)}
  $("nama").value="";BK.forEach(k=>{$("n"+k).value=""});$("ok0").textContent=n+" berhasil didaftarkan.";
 };
-$("sList").onclick=async e=>{
- const ed=e.target.closest("[data-ed]"),rm=e.target.closest("[data-rm]");
- if(ed){const c=S.santri.find(x=>x.id===ed.dataset.ed);if(c)openUs(c);return}
- if(rm){const c=S.santri.find(x=>x.id===rm.dataset.rm);if(!c||!(await ask("Hapus "+c.nama+" beserta semua catatan dan presensinya?",{ok:"Hapus"})))return;
-  try{if(DB){for(const x of c.entri)await DB.collection("setoran").doc(x.id).delete();for(const p of S.pres.filter(p=>p.sid===c.id))await DB.collection("presensi").doc(p.id).delete();for(const p of S.sert.filter(p=>p.sid===c.id))await DB.collection("sertifikasi").doc(p.id).delete();await DB.collection("santri").doc(c.id).delete()}
-  else{S.sert=S.sert.filter(p=>p.sid!==c.id);S.pres=S.pres.filter(p=>p.sid!==c.id);S.santri=S.santri.filter(x=>x!==c);local();render()}}catch(x){fail(x)}}
+async function buangSantri(c){
+ if(!(await ask("Hapus "+c.nama+" beserta semua catatan dan presensinya?",{ok:"Hapus"})))return;
+ try{if(DB){for(const x of c.entri)await DB.collection("setoran").doc(x.id).delete();for(const p of S.pres.filter(p=>p.sid===c.id))await DB.collection("presensi").doc(p.id).delete();for(const p of S.sert.filter(p=>p.sid===c.id))await DB.collection("sertifikasi").doc(p.id).delete();await DB.collection("santri").doc(c.id).delete()}
+  else{S.sert=S.sert.filter(p=>p.sid!==c.id);S.pres=S.pres.filter(p=>p.sid!==c.id);S.santri=S.santri.filter(x=>x!==c);local();render()}}catch(x){fail(x)}
+}
+$("sList").onclick=e=>{
+ if(e.target.closest("a"))return;
+ const sd=e.target.closest("[data-sd]");
+ if(sd){const c=S.santri.find(x=>x.id===sd.dataset.sd);if(c)openSd(c)}
 };
+let SDID=null;
+function openSd(c){SDID=c.id;
+ $("sdT").textContent=c.nama;$("sdK").textContent=kl(c);
+ const f=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";
+ const rows=[["Nama lengkap",esc(c.lengkap||"")],["Jenis kelamin",esc(c.jk||"")],["Tanggal lahir",esc(f(c.lahir))],["Nama wali",esc(c.wali||"")],["No. HP wali",c.hp?`<a href="https://wa.me/${waNum(c.hp)}" target="_blank" rel="noopener">${esc(c.hp)}</a>`:""],["Alamat",esc(c.alamat||"")],["Tanggal masuk",esc(f(c.masuk))],["Catatan",esc(c.ket||"")]].filter(r=>r[1]);
+ $("sdB").innerHTML=rows.length?rows.map(r=>`<div class="ent"><div class="note" style="margin:0">${r[0]}</div><div style="white-space:pre-line">${r[1]}</div></div>`).join(""):'<div class="empty">Data lengkap belum diisi.</div>';
+ $("sdEd").hidden=!canS(c);$("sdDel").hidden=!isAdm();
+ $("sd").hidden=false}
+$("sdNo").onclick=()=>{$("sd").hidden=true};
+$("sdEd").onclick=()=>{const c=S.santri.find(x=>x.id===SDID);$("sd").hidden=true;if(c)openUs(c)};
+$("sdDel").onclick=async()=>{const c=S.santri.find(x=>x.id===SDID);if(!c)return;$("sd").hidden=true;await buangSantri(c)};
 
 $("pList").onclick=e=>{const b=e.target.closest("[data-s]");if(b)setP(b.dataset.s,$("pTgl").value||today(),b.dataset.v)};
 $("pAll").onclick=async()=>{const t=$("pTgl").value||today();if(!WD(t))return;for(const s of vis().filter(canS))if(!pget(s.id,t))await setP(s.id,t,"Hadir")};
