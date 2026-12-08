@@ -147,6 +147,27 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 .ftr{text-align:center;color:var(--mute);font-size:12px;margin:26px 0 0}
 .ftr .orn{margin:0 0 8px}
 @media (max-width:520px){.wrap{padding:14px 12px 40px}h1{font-size:27px}.card{padding:15px}.stat b{font-size:22px}}
+
+body.ssmode{background:#fff}
+body.ssmode .wrap,body.ssmode .ov{display:none!important}
+#ssView{background:#fff;color:#16203a;min-height:100vh;padding:max(14px,env(safe-area-inset-top)) 12px 40px;font-family:Nunito,system-ui,sans-serif}
+#ssView[hidden]{display:none}
+#ssView .ssh{background:#16203a;color:#fff;border-radius:12px;padding:14px 16px;border-bottom:4px solid #c09231;margin-bottom:14px}
+#ssView .ssm{font-family:Amiri,Georgia,serif;font-size:24px;line-height:1.2}
+#ssView .ssb{font-size:13px;letter-spacing:.04em;color:#e8d3a0;margin-top:4px;font-weight:700}
+#ssView h3{font-size:14px;margin:16px 0 6px;color:#16203a}
+.sst{width:100%;border-collapse:collapse;font-size:12px}
+.sst th,.sst td{border:1px solid #d5d9e6;padding:5px 4px;text-align:left;vertical-align:top}
+.sst th{background:#1F4E78;color:#fff;font-size:11px;text-align:center}
+.sst .r{text-align:right;white-space:nowrap}
+.sst tr.o td{background:#D9E1F2;font-weight:700}
+.sst tr.t td{background:#FCE4D6;font-weight:700}
+#ssView .ssf{margin-top:16px;text-align:center;font-size:11px;color:#66708a}
+#ssHint,#ssClose{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;opacity:0;pointer-events:none;transition:opacity .4s}
+#ssHint{background:rgba(22,32,58,.88);color:#fff;font-size:13px;padding:8px 14px;border-radius:99px;white-space:nowrap}
+#ssClose{background:#16203a;color:#fff;border:0;border-radius:99px;padding:10px 26px;font-weight:700;font-size:14px}
+#ssHint.on,#ssClose.on{opacity:1}
+#ssClose.on{pointer-events:auto}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -205,7 +226,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <p id="kErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <button id="kSimpan" style="width:100%;margin-top:8px">Simpan transaksi</button></div>
 <div id="kTabel"></div>
-<div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kSalin">Salin laporan (gambar)</button><button class="alt f" id="kAwal">Atur saldo awal</button><button class="alt f" id="kImp">Impor data Excel</button></div><input type="file" id="kFile" accept=".json,application/json,text/plain" hidden></div>
+<div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kSalin">Screenshot laporan</button><button class="alt f" id="kAwal">Atur saldo awal</button><button class="alt f" id="kImp">Impor data Excel</button></div><input type="file" id="kFile" accept=".json,application/json,text/plain" hidden></div>
 </section>
 
 <section id="t2" hidden>
@@ -305,9 +326,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <p id="eErr" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <div class="row" style="margin-top:8px"><button id="eOk" class="f">Simpan perubahan</button><button id="eNo" class="alt f">Batal</button></div></div></div>
 <div id="dlg" class="ov" hidden><div class="card" style="max-width:360px;width:100%;margin:0"><p id="dMsg" style="margin-top:0;white-space:pre-line"></p><input id="dIn" style="margin-bottom:10px"><div class="row"><button id="dOk" class="f">OK</button><button id="dNo" class="alt f">Batal</button></div></div></div>
-<div id="ig" class="ov" hidden><div class="card" style="max-width:600px;width:100%;margin:auto"><h2 class="sec">Gambar laporan keuangan</h2><img id="igImg" alt="Laporan keuangan bulan ini" style="width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff"><p id="igMsg" class="note" role="status" style="margin:8px 0">Jika tombol tidak berfungsi di browser Anda, tahan lama gambar di atas lalu pilih Salin atau Bagikan.</p><div class="row"><button id="igCopy" class="f">Salin gambar</button><button id="igShare" class="f">Bagikan ke WhatsApp</button></div>
-<div class="row" style="margin-top:8px"><button id="igDl" class="alt f">Unduh gambar</button><button id="igTxt" class="alt f">Salin teks</button><button id="igClose" class="alt f">Tutup</button></div>
-<a id="igWa" target="_blank" rel="noopener" hidden style="display:block;margin-top:8px;text-align:center;padding:12px;border-radius:10px;background:#1f9d55;color:#fff;font-weight:700;text-decoration:none">Buka WhatsApp</a></div></div>
 <div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpPick" class="alt f" hidden>Pilih file</button><input type="file" id="cpFile" accept=".json,.txt,application/json,text/plain" hidden><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
 
 <script>
@@ -713,74 +731,22 @@ $("aOk").onclick=async()=>{if(!canF())return;const m=$("aMulai").value;if(!m){$(
  $("ka").hidden=true};
 function kRows(ak){const op=kOpen(KB,ak),L=S.keu.filter(x=>x.akun===ak&&x.tgl.slice(0,7)===KB).sort((a,b)=>a.tgl.localeCompare(b.tgl)||String(a.id).localeCompare(String(b.id)));
  let run=op;return L.map(x=>{const m=x.jenis==="masuk"?+x.jumlah:0,k=x.jenis==="keluar"?+x.jumlah:0;run+=m-k;return {c:[tglS(x.tgl),x.ket||"",m?rp(m):"",k?rp(k):"",rp(run)]}})}
-async function kImg(){
+function ssHtml(){
  const A=kBlok("cash",""),B=kBlok("rek",""),T=kLap(A,B).T,bl=bulanTxt(KB),pv=bulanTxt(ymPrev(KB));
- const F='"Nunito",system-ui,-apple-system,"Segoe UI",Arial,sans-serif',SR='Amiri,Georgia,serif';
- try{await Promise.all([document.fonts.load("700 18px Nunito"),document.fonts.load("600 18px Nunito"),document.fonts.load("700 30px Amiri")])}catch(e){}
- const W=1100,M=40,TW=W-2*M,PX=12,LH=24,PY=10,SC=2;
- const mk=(title,head,cw,rows,ex)=>({title,head,cw,rows,ex});
- const t1=(n,x,r)=>mk(n,["Tanggal","Keterangan","Pemasukan","Pengeluaran","Saldo"],[120,360,180,180,180],[{k:"xo",c:["-","Saldo Akhir "+pv,"","",rp(x.op)]},...r.map(y=>({k:"",c:y.c})),{k:"xt",c:["","TOTAL",rp(x.tm),rp(x.tk),rp(x.op+x.tm-x.tk)]}]);
- const tabs=[t1("SALDO CASH",A,kRows("cash")),t1("SALDO REKENING",B,kRows("rek")),
-  mk("LAPORAN KEUANGAN",["Keterangan","Saldo Akhir "+pv,"Total Pemasukan "+bl,"Total Pengeluaran "+bl,"Saldo Akhir "+bl],[240,195,195,195,195],[
-   {k:"b",c:["Saldo Cash",rp(A.op),rp(A.tm),rp(A.tk),rp(A.ak)]},{k:"b",c:["Saldo Rekening",rp(B.op),rp(B.tm),rp(B.tk),rp(B.ak)]},
-   {k:"xt",c:["TOTAL KESELURUHAN",rp(T.op),rp(T.tm),rp(T.tk),rp(T.ak)]}])];
- const wrap=(ctx,txt,w,font)=>{ctx.font=font;const out=[];let cur="";for(const wd of String(txt).split(" ")){const t=cur?cur+" "+wd:wd;if(!cur||ctx.measureText(t).width<=w)cur=t;else{out.push(cur);cur=wd}}out.push(cur);return out};
- const draw=(ctx,dry)=>{let y=M;
-  if(!dry){ctx.fillStyle="#c09231";ctx.fillRect(M,y,6,64)}
-  ctx.textBaseline="alphabetic";
-  if(!dry){ctx.fillStyle="#1a2e5a";ctx.font="700 32px "+SR;ctx.fillText("LAPORAN KEUANGAN TPQ NA BI SA",M+22,y+30);ctx.fillStyle="#8a6420";ctx.font="700 20px "+F;ctx.fillText("BULAN "+bl.toUpperCase(),M+22,y+60)}
-  y+=64+28;
-  for(const t of tabs){
-   if(!dry){ctx.fillStyle="#1d2b28";ctx.font="700 22px "+SR;ctx.fillText(t.title,M,y+18)}
-   y+=30;
-   const xs=[M];t.cw.forEach((w,i)=>xs.push(xs[i]+w*TW/t.cw.reduce((a,b)=>a+b,0)));
-   const rowH=(cells,font)=>Math.max(...cells.map((c,i)=>wrap(ctx,c,xs[i+1]-xs[i]-2*PX,font).length))*LH+2*PY;
-   const rowDraw=(cells,font,bg,fg,hdr)=>{const h=rowH(cells,font);
-    if(!dry){ctx.fillStyle=bg;ctx.fillRect(M,y,TW,h);ctx.fillStyle="#e3e1d9";ctx.fillRect(M,y+h-1,TW,1);ctx.fillStyle=fg;ctx.font=font;
-     cells.forEach((c,i)=>{const w=xs[i+1]-xs[i]-2*PX,ls=wrap(ctx,c,w,font),right=i>=(t.cw.length===5&&t.head[0]==="Tanggal"?2:1);
-      ls.forEach((l,j)=>{ctx.textAlign=hdr?"center":right?"right":"left";const tx=hdr?(xs[i]+xs[i+1])/2:right?xs[i+1]-PX:xs[i]+PX;ctx.fillText(l,tx,y+PY+LH*(j+1)-7)})});ctx.textAlign="left"}
-    y+=h};
-   rowDraw(t.head,"700 17px "+F,"#1a2e5a","#fff",true);
-   for(const r of t.rows){
-    if(r.k==="xo")rowDraw(r.c,"700 17px "+F,"#dff3ea","#0b5a47");
-    else if(r.k==="xt")rowDraw(r.c,"700 17px "+F,"#fbf3df","#8a6420");
-    else if(r.k==="b")rowDraw(r.c,"700 17px "+F,"#ffffff","#16203a");
-    else rowDraw(r.c,"600 17px "+F,"#ffffff","#16203a")}
-   y+=34}
-  if(!dry){ctx.fillStyle="#66708a";ctx.font="600 15px "+F;ctx.textAlign="center";ctx.fillText("Na Bi Sa · Rekap Santri TPQ · dibuat "+new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}),W/2,y+6);ctx.textAlign="left"}
-  return y+M};
- const mc=document.createElement("canvas").getContext("2d");const H=Math.ceil(draw(mc,true));
- const cv=document.createElement("canvas");cv.width=W*SC;cv.height=H*SC;const ctx=cv.getContext("2d");ctx.scale(SC,SC);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);draw(ctx,false);
- return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("png")),"image/png"))}
-let IGB=null,IGU="";
-$("kSalin").onclick=async()=>{try{const b=await kImg();IGB=b;if(IGU)URL.revokeObjectURL(IGU);IGU=URL.createObjectURL(b);
- const du=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(b)});
- $("igImg").src=du;$("igWa").hidden=true;$("igMsg").textContent="Jika tombol tidak berfungsi di browser Anda, tahan lama gambar di atas lalu pilih Salin atau Bagikan.";$("ig").hidden=false}catch(e){ask("Gagal membuat gambar laporan.",{cancel:false})}};
-const igName=()=>"laporan-keuangan-"+KB+".png";
-let IGE="";
-const igCap=()=>"Laporan Keuangan TPQ Na Bi Sa - "+bulanTxt(KB);
-async function igCopyImg(){IGE="";
- if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({"image/png":IGB})]);return true}catch(e){IGE=(e&&e.name)||"error"}}
- else IGE="tidak didukung";
- try{const box=document.createElement("div");box.contentEditable="true";box.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;opacity:.01;z-index:-1";
-  const c=$("igImg").cloneNode();box.appendChild(c);document.body.appendChild(box);
-  const r=document.createRange();r.selectNode(c);const s=getSelection();s.removeAllRanges();s.addRange(r);
-  const ok=document.execCommand("copy");s.removeAllRanges();box.remove();return !!ok}catch(e){return false}}
-$("igCopy").onclick=async()=>{const m=$("igMsg");m.textContent="Menyalin...";
- m.textContent=(await igCopyImg())?"Gambar tersalin. Buka WhatsApp atau chat lalu tempel.":"Belum bisa menyalin gambar otomatis di sini ("+IGE+"). Coba Unduh gambar, Salin teks, atau tahan lama gambar di atas."};
-$("igShare").onclick=async()=>{const m=$("igMsg");
- let f=null;try{f=new File([IGB],igName(),{type:"image/png"})}catch(e){}
- if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
-  try{await navigator.share({files:[f],text:igCap()});return}catch(e){if(e&&e.name==="AbortError")return;m.textContent="Menu bagikan gagal dibuka ("+((e&&e.name)||"error")+"). Coba cara lain di bawah."}}
- const ok=await igCopyImg();
- $("igWa").href="https://wa.me/?text="+encodeURIComponent(igCap());$("igWa").hidden=false;
- m.textContent=ok?"Gambar sudah disalin. Ketuk Buka WhatsApp, pilih kontak, lalu tempel gambarnya.":"Aplikasi atau browser ini tidak bisa mengirim gambar langsung. Ketuk Unduh gambar lalu kirim lewat WhatsApp, atau pakai Salin teks."};
-$("igDl").onclick=()=>{if(!IGU)return;const a=document.createElement("a");a.href=IGU;a.download=igName();document.body.appendChild(a);a.click();a.remove();$("igMsg").textContent="Gambar diunduh. Cari di folder Unduhan atau Foto, lalu kirim lewat WhatsApp."};
-function kTxt(){const A=kBlok("cash",""),B=kBlok("rek",""),T=kLap(A,B).T,bl=bulanTxt(KB);
- const b=(n,x)=>n+": "+rp(x.op)+" → "+rp(x.ak)+" (masuk "+rp(x.tm)+", keluar "+rp(x.tk)+")";
- return ["LAPORAN KEUANGAN TPQ NA BI SA","BULAN "+bl.toUpperCase(),"",b("Saldo Cash",A),b("Saldo Rekening",B),b("TOTAL KESELURUHAN",T)].join("\n")}
-$("igTxt").onclick=()=>{$("ig").hidden=true;copyBox("Laporan keuangan",kTxt())};
-$("igClose").onclick=()=>{$("ig").hidden=true};
+ const n=v=>Math.round(v).toLocaleString("id-ID"),st=v=>String(v).replace(/^Rp\s?/,"");
+ const tb=(judul,X,rows)=>`<h3>${judul}</h3><table class="sst"><thead><tr><th>Tgl</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th><th>Saldo</th></tr></thead><tbody><tr class="o"><td>-</td><td>Saldo Akhir ${esc(pv)}</td><td></td><td></td><td class="r">${n(X.op)}</td></tr>${rows.map(r=>`<tr><td>${esc(r.c[0])}</td><td>${esc(r.c[1])}</td><td class="r">${esc(st(r.c[2]))}</td><td class="r">${esc(st(r.c[3]))}</td><td class="r">${esc(st(r.c[4]))}</td></tr>`).join("")}<tr class="t"><td></td><td>TOTAL</td><td class="r">${n(X.tm)}</td><td class="r">${n(X.tk)}</td><td class="r">${n(X.op+X.tm-X.tk)}</td></tr></tbody></table>`;
+ const lap=`<h3>Ringkasan (Rp)</h3><table class="sst"><thead><tr><th>Keterangan</th><th>Saldo Akhir ${esc(pv)}</th><th>Pemasukan ${esc(bl)}</th><th>Pengeluaran ${esc(bl)}</th><th>Saldo Akhir ${esc(bl)}</th></tr></thead><tbody><tr><td><b>Saldo Cash</b></td><td class="r">${n(A.op)}</td><td class="r">${n(A.tm)}</td><td class="r">${n(A.tk)}</td><td class="r">${n(A.ak)}</td></tr><tr><td><b>Saldo Rekening</b></td><td class="r">${n(B.op)}</td><td class="r">${n(B.tm)}</td><td class="r">${n(B.tk)}</td><td class="r">${n(B.ak)}</td></tr><tr class="t"><td>TOTAL KESELURUHAN</td><td class="r">${n(T.op)}</td><td class="r">${n(T.tm)}</td><td class="r">${n(T.tk)}</td><td class="r">${n(T.ak)}</td></tr></tbody></table>`;
+ return `<div class="ssh"><div class="ssm">Laporan Keuangan TPQ Na Bi Sa</div><div class="ssb">BULAN ${esc(bl.toUpperCase())}</div></div>${lap}${tb("Saldo Cash (Rp)",A,kRows("cash"))}${tb("Saldo Rekening (Rp)",B,kRows("rek"))}<div class="ssf">Na Bi Sa · Rekap Santri TPQ · dibuat ${new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</div>`}
+let SSOPEN=false,SST=null,SSH=null;
+function ssOpen(){$("ssBody").innerHTML=ssHtml();$("ssView").hidden=false;document.body.classList.add("ssmode");window.scrollTo(0,0);SSOPEN=true;
+ try{history.pushState({ss:1},"")}catch(e){}
+ $("ssClose").classList.remove("on");$("ssHint").classList.add("on");clearTimeout(SSH);SSH=setTimeout(()=>$("ssHint").classList.remove("on"),3200)}
+function ssShut(){if(!SSOPEN)return;SSOPEN=false;$("ssView").hidden=true;document.body.classList.remove("ssmode");clearTimeout(SST);$("ssClose").classList.remove("on");
+ try{if(history.state&&history.state.ss)history.back()}catch(e){}}
+window.addEventListener("popstate",()=>{if(SSOPEN){SSOPEN=false;$("ssView").hidden=true;document.body.classList.remove("ssmode")}});
+$("ssView").onclick=e=>{if(e.target.id==="ssClose")return;$("ssClose").classList.add("on");clearTimeout(SST);SST=setTimeout(()=>$("ssClose").classList.remove("on"),3500)};
+$("ssClose").onclick=ssShut;
+$("kSalin").onclick=()=>{if(canFv())ssOpen()};
 $("kImp").onclick=()=>$("kFile").click();
 $("kFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!canF())return;
  let o;try{o=JSON.parse(await f.text());if(!Array.isArray(o.keu))throw 0}catch(x){return ask("File tidak valid. Pilih file keuangan-impor.json.",{cancel:false})}
@@ -933,5 +899,6 @@ const set=t=>{document.documentElement.dataset.theme=t;if(mc)mc.content=t==="dar
 if(mc&&document.documentElement.dataset.theme==="dark")mc.content="#050608";
 b.onclick=()=>set(document.documentElement.dataset.theme==="dark"?"light":"dark")})();
 </script>
+<div id="ssView" hidden><div id="ssBody"></div><div id="ssHint">Screenshot sekarang. Ketuk layar untuk menutup.</div><button id="ssClose">Tutup</button></div>
 </body>
 </html>
