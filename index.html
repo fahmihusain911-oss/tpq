@@ -97,6 +97,7 @@ tr.low{background:rgba(196,68,60,.08)}tr.low td:first-child{color:var(--danger);
 #login{background:radial-gradient(700px 360px at 100% 0,#e3e9f6 0,transparent 70%),radial-gradient(600px 300px at 0 0,#f6ebd0 0,transparent 65%),var(--bg)!important;backdrop-filter:none}
 button:disabled{opacity:.5;cursor:default;box-shadow:none}
 .ov[hidden],#dIn[hidden],[hidden]{display:none}
+.pg #tb1,.pg #tb4,.pg #tb6,.pg #lapBtn,.pg #jBio,.pg #srCard{display:none!important}
 @media (max-width:520px){.wrap{padding:14px 12px 40px}h1{font-size:27px}.card{padding:15px}.stat b{font-size:22px}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -140,7 +141,7 @@ button:disabled{opacity:.5;cursor:default;box-shadow:none}
 <label style="margin-top:8px">Kelas yang diajar</label><p class="note" id="akKelas" style="margin:0"></p><p class="note" style="margin:0;font-size:12px">Diatur oleh admin.</p>
 <p id="akErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><p id="akOk" class="note"></p>
 <button id="akSimpan" style="width:100%;margin-top:8px">Simpan profil</button></div>
-<div class="card" id="uzCard" hidden><h2 class="sec">Pengaturan ustaz/ustazah</h2><p class="note" style="margin:0 0 8px">Tentukan kelas yang boleh diubah tiap ustaz/ustazah. Semua ustaz/ustazah tetap bisa melihat semua data.</p><div id="uzList"></div><button class="alt" id="uzAdd" style="width:100%;margin-top:8px">Tambah ustaz/ustazah</button></div><div class="card" id="pvCard" hidden><h2 class="sec">Kelas khusus admin</h2><p class="note" style="margin:0 0 8px">Kelas yang dicentang disembunyikan dari semua ustaz/ustazah. Bagi mereka kelas itu seakan-akan tidak ada. Hanya admin yang melihatnya.</p><div id="pvList"></div></div>
+<div class="card" id="uzCard" hidden><h2 class="sec">Pengaturan ustaz/ustazah</h2><p class="note" style="margin:0 0 8px">Tentukan kelas yang boleh diubah tiap ustaz/ustazah. Semua ustaz/ustazah tetap bisa melihat semua data. Guru pengganti hanya melihat kelas yang ditugaskan, dan hanya tab Presensi dan Penilaian.</p><div id="uzList"></div><button class="alt" id="uzAdd" style="width:100%;margin-top:8px">Tambah ustaz/ustazah</button></div><div class="card" id="pvCard" hidden><h2 class="sec">Kelas khusus admin</h2><p class="note" style="margin:0 0 8px">Kelas yang dicentang disembunyikan dari semua ustaz/ustazah. Bagi mereka kelas itu seakan-akan tidak ada. Hanya admin yang melihatnya.</p><div id="pvList"></div></div>
 <button class="alt" id="keluar" hidden style="width:100%;margin-bottom:14px">Keluar akun</button>
 </section>
 
@@ -167,7 +168,7 @@ button:disabled{opacity:.5;cursor:default;box-shadow:none}
 </section>
 
 <section id="t3" hidden>
-<div class="card"><div id="chips" class="chips"></div><p id="kosong" class="empty" style="margin:0">Belum ada santri di kelas ini. Daftarkan dulu di tab Pendaftaran.</p></div>
+<div class="card"><div id="chips" class="chips"></div><p id="kosong" class="empty" style="margin:0">Belum ada santri di kelas ini. Daftarkan dulu di tab Pendaftaran (atau hubungi admin).</p></div>
 <div class="card" id="modeBar" hidden><div class="row"><button id="modeT" class="chip f on" style="padding:10px">Tilawati</button><button id="modeF" class="chip f" style="padding:10px">Tahfiz</button></div></div>
 <div id="main" hidden>
 <div class="card"><h2 class="sec" id="judul" style="margin:0"></h2><p class="note" id="jKelas"></p><p class="note" id="jBio" style="margin-top:0"></p>
@@ -218,7 +219,7 @@ button:disabled{opacity:.5;cursor:default;box-shadow:none}
 </div>
 
 <div id="login" class="ov" hidden style="background:var(--bg);z-index:60"><div class="card" style="max-width:360px;width:100%;margin:auto"><h1 style="font-size:26px;margin:0 0 4px">Na Bi Sa · Rekap Santri</h1><p class="note" style="margin:0 0 12px">Masuk dengan akun TPQ.</p><label for="lgU">Nama pengguna</label><input id="lgU" autocomplete="username" autocapitalize="none"><label for="lgP" style="margin-top:8px">Kata sandi</label><input id="lgP" type="password" autocomplete="current-password"><p id="lgErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><button id="lgOk" style="width:100%;margin-top:8px">Masuk</button></div></div>
-<div id="uz" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ustaz/ustazah</h2><label for="uzU">Nama pengguna (yang dipakai login)</label><input id="uzU" autocapitalize="none"><label for="uzR" style="margin-top:8px">Peran</label><select id="uzR"><option value="ustaz">Ustaz/ustazah (kelas tertentu)</option><option value="admin">Admin (semua kelas)</option></select><div id="uzKw" style="margin-top:8px"><label>Kelas yang dipegang</label><div id="uzK" style="max-height:30vh;overflow:auto"></div></div><label class="ck" style="margin-top:8px"><input type="checkbox" id="uzTf"> Pengajar Program Tahfiz</label>
+<div id="uz" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ustaz/ustazah</h2><label for="uzU">Nama pengguna (yang dipakai login)</label><input id="uzU" autocapitalize="none"><label for="uzR" style="margin-top:8px">Peran</label><select id="uzR"><option value="ustaz">Ustaz/ustazah (kelas tertentu)</option><option value="pengganti">Guru pengganti (hanya presensi &amp; penilaian)</option><option value="admin">Admin (semua kelas)</option></select><label class="ck" id="uzAkW" style="margin-top:8px" hidden><input type="checkbox" id="uzAk" checked> Akun aktif (hilangkan centang jika tugas pengganti sudah selesai)</label><div id="uzKw" style="margin-top:8px"><label>Kelas yang dipegang</label><div id="uzK" style="max-height:30vh;overflow:auto"></div></div><label class="ck" style="margin-top:8px"><input type="checkbox" id="uzTf"> Pengajar Program Tahfiz</label>
 <label class="ck" style="margin-top:8px"><input type="checkbox" id="uzBd"> Bendahara (mengelola keuangan)</label>
 <label class="ck" style="margin-top:8px"><input type="checkbox" id="uzLk"> Boleh melihat keuangan (tanpa mengedit)</label>
 <p id="uzErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><div class="row" style="margin-top:8px"><button id="uzOk" class="f">Simpan</button><button id="uzNo" class="alt f">Batal</button></div></div></div>
@@ -270,10 +271,11 @@ const hid=k=>!isAdm()&&rawPR.includes(k||"");
 const isAdm=()=>!DB||!!(ME&&ME.role==="admin");
 const canK=k=>!DB||isAdm()||!!(ME&&(ME.kelas||[]).includes(k||""));
 const canS=s=>canK(s.kelas);
-const canT=()=>!DB||isAdm()||!!(ME&&ME.tahfiz);
-const canF=()=>!DB||isAdm()||!!(ME&&ME.bendahara);
-const canFv=()=>canF()||!!(ME&&ME.lihatKeu);
-const canReg=()=>!DB||!!ME;
+const isPg=()=>!!(DB&&ME&&ME.role==="pengganti");
+const canT=()=>!DB||isAdm()||!!(ME&&ME.tahfiz&&!isPg());
+const canF=()=>!DB||isAdm()||!!(ME&&ME.bendahara&&!isPg());
+const canFv=()=>canF()||!!(ME&&ME.lihatKeu&&!isPg());
+const canReg=()=>!DB||(!!ME&&!isPg());
 const kelasPada=(s,t)=>{const h=s.hist;if(!h||!h.length)return kl(s);let k=h[0].k;for(const x of h)if(x.dari<=t)k=x.k;return k};
 const kelasBulan=(s,ym)=>{const o=new Set([kelasPada(s,ym+"-01")]);(s.hist||[]).forEach(x=>{if(x.dari.startsWith(ym))o.add(x.k)});return o};
 const vis=()=>S.santri.filter(s=>!KF||kl(s)===KF);
@@ -314,16 +316,17 @@ $("cpCopy").onclick=async()=>{if(RS){doRestore();return}const x=$("cpX");x.focus
  $("cpMsg").textContent=ok?"Tersalin. Tempel di WhatsApp atau catatan.":"Belum bisa menyalin otomatis. Tekan lama teks di atas lalu pilih Salin."};
 $("cpClose").onclick=()=>{$("cp").hidden=true};
 
-function build(){S.pres=rawP;S.tf=rawT;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:m.kelas||[],sebut:m.sebut||"",tahfiz:!!m.tahfiz,bendahara:!!m.bendahara,lihatKeu:!!m.lihatKeu}:null})();
+function build(){S.pres=rawP;S.tf=rawT;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:(m.role==="pengganti"&&m.aktif===false)?[]:(m.kelas||[]),off:m.role==="pengganti"&&m.aktif===false,sebut:m.sebut||"",tahfiz:!!m.tahfiz,bendahara:!!m.bendahara,lihatKeu:!!m.lihatKeu}:null})();
  S.keu=rawK;S.keuAwal=rawKA;
  if(DB&&canFv()&&!KSUB){KSUB=true;UN.push(DB.collection("keuangan").onSnapshot(q=>{const r=q.docs.map(d=>({id:d.id,...d.data()}));rawK=r.filter(x=>x.id!=="_awal");const a=r.find(x=>x.id==="_awal");rawKA=a?{mulai:a.mulai,cash:+a.cash||0,rek:+a.rek||0}:null;build()},()=>{KSUB=false}))}S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));
- S.santri=S.santri.filter(s=>!hid(s.kelas));render()}
+ S.santri=S.santri.filter(s=>!hid(s.kelas)&&(!isPg()||canS(s)));render()}
 function render(){
+ document.body.classList.toggle("pg",isPg());if(isPg()&&(TAB===1||TAB===4||TAB===6))TAB=2;
  if(TAB===6&&!canFv())TAB=1;$("tb6").hidden=!canFv();
  for(const n of [1,2,3,4,5,6]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
  const rn=$("roleNote");
- if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz/ustazah, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin.":(ME.sebut||"Ustaz")+" kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")+(ME.tahfiz?" · Program Tahfiz":"")}else rn.hidden=true;
- const ks=[...new Set([...S.santri.map(kl),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...KQ])].filter(k=>!hid(k)).sort();
+ if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz/ustazah, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin.":(isPg()?"Guru pengganti":(ME.sebut||"Ustaz"))+(ME.off?" · akun dinonaktifkan admin":"")+" kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")+(ME.tahfiz&&!isPg()?" · Program Tahfiz":"")}else rn.hidden=true;
+ const ks=[...new Set([...S.santri.map(kl),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...KQ])].filter(k=>!hid(k)&&(!isPg()||canK(k))).sort();
  if(KF&&!ks.includes(KF))KF="";
  $("kf").innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option ${k===KF?"selected":""}>${esc(k)}</option>`).join("");
  $("kls").innerHTML=ks.map(k=>`<option value="${esc(k)}">`).join("");
@@ -489,7 +492,7 @@ function uzR(){
  $("uzCard").hidden=!(DB&&isAdm());
  if(!DB||!isAdm())return;
  const L=S.ustaz||[];
- $("uzList").innerHTML=L.length?[...L].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<div class="ent top" style="align-items:center"><span><b>${esc(uzName(u.id))}</b> <span class="tag">${u.role==="admin"?"Admin":(u.sebut||"Ustaz")}</span>${u.tahfiz?' <span class="tag">Tahfiz</span>':""}${u.bendahara?' <span class="tag">Bendahara</span>':u.lihatKeu?' <span class="tag">Lihat keuangan</span>':""}${u.lengkap||u.hp?`<br><span class="note">${esc(u.lengkap||"")}${u.lengkap&&u.hp?" · ":""}${u.hp?`<a href="https://wa.me/${waNum(u.hp)}" target="_blank" rel="noopener">${esc(u.hp)}</a>`:""}</span>`:""}${u.role==="admin"?"":`<br><span class="note">${esc((u.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada kelas")}</span>`}</span><span><button class="ed" data-uzed="${esc(u.id)}">Ubah</button><button class="del" data-uzdel="${esc(u.id)}">Hapus</button></span></div>`).join(""):'<div class="empty">Belum ada ustaz terdaftar.</div>';
+ $("uzList").innerHTML=L.length?[...L].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<div class="ent top" style="align-items:center"><span><b>${esc(uzName(u.id))}</b> <span class="tag">${u.role==="admin"?"Admin":u.role==="pengganti"?"Pengganti"+(u.aktif===false?" · nonaktif":""):(u.sebut||"Ustaz")}</span>${u.tahfiz?' <span class="tag">Tahfiz</span>':""}${u.bendahara?' <span class="tag">Bendahara</span>':u.lihatKeu?' <span class="tag">Lihat keuangan</span>':""}${u.lengkap||u.hp?`<br><span class="note">${esc(u.lengkap||"")}${u.lengkap&&u.hp?" · ":""}${u.hp?`<a href="https://wa.me/${waNum(u.hp)}" target="_blank" rel="noopener">${esc(u.hp)}</a>`:""}</span>`:""}${u.role==="admin"?"":`<br><span class="note">${esc((u.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada kelas")}</span>`}</span><span><button class="ed" data-uzed="${esc(u.id)}">Ubah</button><button class="del" data-uzdel="${esc(u.id)}">Hapus</button></span></div>`).join(""):'<div class="empty">Belum ada ustaz terdaftar.</div>';
 }
 function uzOpen(id){
  const u=id?(S.ustaz||[]).find(x=>x.id===id):null;UZID=id||null;
@@ -497,26 +500,27 @@ function uzOpen(id){
  const sel=new Set(u?u.kelas||[]:[]);
  const all=[...new Set([...S.santri.map(s=>s.kelas||""),...KQ,...sel])].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
  $("uzK").innerHTML=all.map(k=>`<label class="ck" style="margin:4px 0"><input type="checkbox" data-uzk="${esc(k)}"${sel.has(k)?" checked":""}> ${esc(k||"Tanpa kelas")}</label>`).join("");
- $("uzKw").hidden=$("uzR").value==="admin";$("uzTf").checked=!!(u&&u.tahfiz);$("uzBd").checked=!!(u&&u.bendahara);$("uzLk").checked=!!(u&&u.lihatKeu);$("uzErr").textContent="";$("uz").hidden=false}
-$("uzR").onchange=()=>{$("uzKw").hidden=$("uzR").value==="admin"};
+ uzTog();$("uzAk").checked=!(u&&u.aktif===false);$("uzTf").checked=!!(u&&u.tahfiz);$("uzBd").checked=!!(u&&u.bendahara);$("uzLk").checked=!!(u&&u.lihatKeu);$("uzErr").textContent="";$("uz").hidden=false}
+function uzTog(){const r=$("uzR").value,pg=r==="pengganti";$("uzKw").hidden=r==="admin";$("uzAkW").hidden=!pg;for(const i of ["uzTf","uzBd","uzLk"])$(i).closest("label").hidden=pg}
+$("uzR").onchange=uzTog;
 $("uzAdd").onclick=()=>uzOpen(null);
 $("uzNo").onclick=()=>{$("uz").hidden=true};
 $("uzList").onclick=async e=>{const ed=e.target.closest("[data-uzed]"),dl=e.target.closest("[data-uzdel]");
  if(ed)uzOpen(ed.dataset.uzed);
  if(dl){const id=dl.dataset.uzdel;if(id===MYMAIL)return ask("Akun Anda sendiri tidak bisa dihapus dari daftar.",{cancel:false});
-  if(!(await ask("Hapus "+uzName(id)+" dari daftar ustaz/ustazah? Akun loginnya tetap ada, tapi hanya bisa melihat.",{ok:"Hapus"})))return;
+  if(!(await ask("Hapus "+uzName(id)+" dari daftar ustaz/ustazah? Akun loginnya tetap ada, tapi hanya bisa melihat. Untuk guru pengganti, lebih aman pilih Ubah lalu hilangkan centang \"Akun aktif\".",{ok:"Hapus"})))return;
   try{await DB.collection("ustaz").doc(id).delete()}catch(x){fail(x)}}};
 $("uzOk").onclick=async()=>{const un=$("uzU").value.trim();if(!un){$("uzErr").textContent="Isi nama pengguna.";return}
  const id=UZID||uzMail(un),role=$("uzR").value,kelas=role==="admin"?[]:[...$("uzK").querySelectorAll("[data-uzk]:checked")].map(i=>i.dataset.uzk);
  if(id===MYMAIL&&role!=="admin"){$("uzErr").textContent="Anda tidak bisa menurunkan peran akun sendiri.";return}
- try{await DB.collection("ustaz").doc(id).set({nama:uzName(id),role,kelas,tahfiz:$("uzTf").checked,bendahara:$("uzBd").checked,lihatKeu:$("uzLk").checked},{merge:true})}catch(x){return fail(x)}
+ try{await DB.collection("ustaz").doc(id).set({nama:uzName(id),role,kelas,tahfiz:role!=="pengganti"&&$("uzTf").checked,bendahara:role!=="pengganti"&&$("uzBd").checked,lihatKeu:role!=="pengganti"&&$("uzLk").checked,aktif:role==="pengganti"?$("uzAk").checked:true},{merge:true})}catch(x){return fail(x)}
  $("uz").hidden=true};
 function rAk(){
  const on=!!DB;$("akCard").hidden=!on;$("akOff").hidden=on;
  if(!on)return;
  const m=rawU.find(x=>x.id===MYMAIL);
  $("akNama").textContent=(m&&m.lengkap)||uzName(MYMAIL)||"";
- $("akPeran").textContent=!ME?"Belum terdaftar sebagai ustaz/ustazah":ME.role==="admin"?"Admin"+(ME.sebut?" · "+ME.sebut:""):(ME.sebut||"Ustaz/ustazah");
+ $("akPeran").textContent=!ME?"Belum terdaftar sebagai ustaz/ustazah":ME.role==="admin"?"Admin"+(ME.sebut?" · "+ME.sebut:""):(isPg()?"Guru pengganti":(ME.sebut||"Ustaz/ustazah"));
  $("akKelas").textContent=ME?(ME.role==="admin"?"Semua kelas":((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"Belum ada kelas")):"-";
  $("akFoto").innerHTML=m&&typeof m.foto==="string"&&m.foto.startsWith("data:image/")?`<img src="${esc(m.foto)}" alt="Foto profil" style="width:100%;height:100%;object-fit:cover">`:esc((uzName(MYMAIL)||"?").charAt(0).toUpperCase());
  if(m&&!AKF){AKF=true;$("akLeng").value=m.lengkap||"";$("akSebut").value=m.sebut||"";$("akHp").value=m.hp||"";$("akAlamat").value=m.alamat||"";$("akKet").value=m.ket||""}
@@ -738,7 +742,7 @@ $("list").onclick=async e=>{const ed=e.target.closest("[data-edit]"),b=e.target.
 
 function pjLap(c){
  const k=c.kelas||"";
- let L=(S.ustaz||[]).filter(u=>u.role!=="admin"&&(u.kelas||[]).includes(k));
+ let L=(S.ustaz||[]).filter(u=>u.role!=="admin"&&u.role!=="pengganti"&&(u.kelas||[]).includes(k));
  if(!L.length&&MYMAIL){const me=(S.ustaz||[]).find(u=>u.id===MYMAIL);if(me)L=[me]}
  if(!L.length)return "Ustaz/ustazah: -";
  const sb=L.length===1&&L[0].sebut?L[0].sebut:"Ustaz/ustazah";
