@@ -205,7 +205,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <p id="kErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <button id="kSimpan" style="width:100%;margin-top:8px">Simpan transaksi</button></div>
 <div id="kTabel"></div>
-<div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kSalin">Salin laporan</button><button class="alt f" id="kAwal">Atur saldo awal</button><button class="alt f" id="kImp">Impor data Excel</button></div><input type="file" id="kFile" accept=".json,application/json,text/plain" hidden></div>
+<div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kSalin">Salin laporan (gambar)</button><button class="alt f" id="kAwal">Atur saldo awal</button><button class="alt f" id="kImp">Impor data Excel</button></div><input type="file" id="kFile" accept=".json,application/json,text/plain" hidden></div>
 </section>
 
 <section id="t2" hidden>
@@ -305,6 +305,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <p id="eErr" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <div class="row" style="margin-top:8px"><button id="eOk" class="f">Simpan perubahan</button><button id="eNo" class="alt f">Batal</button></div></div></div>
 <div id="dlg" class="ov" hidden><div class="card" style="max-width:360px;width:100%;margin:0"><p id="dMsg" style="margin-top:0;white-space:pre-line"></p><input id="dIn" style="margin-bottom:10px"><div class="row"><button id="dOk" class="f">OK</button><button id="dNo" class="alt f">Batal</button></div></div></div>
+<div id="ig" class="ov" hidden><div class="card" style="max-width:600px;width:100%;margin:auto"><h2 class="sec">Gambar laporan keuangan</h2><img id="igImg" alt="Laporan keuangan bulan ini" style="width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff"><p id="igMsg" class="note" role="status" style="margin:8px 0"></p><div class="row"><button id="igCopy" class="f">Salin gambar</button><button id="igShare" class="alt f" hidden>Bagikan</button><button id="igDl" class="alt f">Unduh</button><button id="igClose" class="alt f">Tutup</button></div></div></div>
 <div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpPick" class="alt f" hidden>Pilih file</button><input type="file" id="cpFile" accept=".json,.txt,application/json,text/plain" hidden><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
 
 <script>
@@ -708,9 +709,56 @@ $("aOk").onclick=async()=>{if(!canF())return;const m=$("aMulai").value;if(!m){$(
  const d={mulai:m,cash:Math.round(+$("aCash").value)||0,rek:Math.round(+$("aRek").value)||0};
  try{if(DB)await DB.collection("keuangan").doc("_awal").set(d);else{S.keuAwal=d;local();render()}}catch(e){return fail(e)}
  $("ka").hidden=true};
-$("kSalin").onclick=()=>{const A=kBlok("cash",""),B=kBlok("rek",""),T=kLap(A,B).T,bl=bulanTxt(KB);
- const b=(n,x)=>n+": "+rp(x.op)+" → "+rp(x.ak)+" (masuk "+rp(x.tm)+", keluar "+rp(x.tk)+")";
- copyBox("Laporan keuangan",["LAPORAN KEUANGAN TPQ NA BI SA","BULAN "+bl.toUpperCase(),"",b("Saldo Cash",A),b("Saldo Rekening",B),b("TOTAL KESELURUHAN",T)].join("\n"))};
+function kRows(ak){const op=kOpen(KB,ak),L=S.keu.filter(x=>x.akun===ak&&x.tgl.slice(0,7)===KB).sort((a,b)=>a.tgl.localeCompare(b.tgl)||String(a.id).localeCompare(String(b.id)));
+ let run=op;return L.map(x=>{const m=x.jenis==="masuk"?+x.jumlah:0,k=x.jenis==="keluar"?+x.jumlah:0;run+=m-k;return {c:[tglS(x.tgl),x.ket||"",m?rp(m):"",k?rp(k):"",rp(run)]}})}
+async function kImg(){
+ const A=kBlok("cash",""),B=kBlok("rek",""),T=kLap(A,B).T,bl=bulanTxt(KB),pv=bulanTxt(ymPrev(KB));
+ const F='"Nunito",system-ui,-apple-system,"Segoe UI",Arial,sans-serif',SR='Amiri,Georgia,serif';
+ try{await Promise.all([document.fonts.load("700 18px Nunito"),document.fonts.load("600 18px Nunito"),document.fonts.load("700 30px Amiri")])}catch(e){}
+ const W=1100,M=40,TW=W-2*M,PX=12,LH=24,PY=10,SC=2;
+ const mk=(title,head,cw,rows,ex)=>({title,head,cw,rows,ex});
+ const t1=(n,x,r)=>mk(n,["Tanggal","Keterangan","Pemasukan","Pengeluaran","Saldo"],[120,360,180,180,180],[{k:"xo",c:["-","Saldo Akhir "+pv,"","",rp(x.op)]},...r.map(y=>({k:"",c:y.c})),{k:"xt",c:["","TOTAL",rp(x.tm),rp(x.tk),rp(x.op+x.tm-x.tk)]}]);
+ const tabs=[t1("SALDO CASH",A,kRows("cash")),t1("SALDO REKENING",B,kRows("rek")),
+  mk("LAPORAN KEUANGAN",["Keterangan","Saldo Akhir "+pv,"Total Pemasukan "+bl,"Total Pengeluaran "+bl,"Saldo Akhir "+bl],[240,195,195,195,195],[
+   {k:"b",c:["Saldo Cash",rp(A.op),rp(A.tm),rp(A.tk),rp(A.ak)]},{k:"b",c:["Saldo Rekening",rp(B.op),rp(B.tm),rp(B.tk),rp(B.ak)]},
+   {k:"xt",c:["TOTAL KESELURUHAN",rp(T.op),rp(T.tm),rp(T.tk),rp(T.ak)]}])];
+ const wrap=(ctx,txt,w,font)=>{ctx.font=font;const out=[];let cur="";for(const wd of String(txt).split(" ")){const t=cur?cur+" "+wd:wd;if(!cur||ctx.measureText(t).width<=w)cur=t;else{out.push(cur);cur=wd}}out.push(cur);return out};
+ const draw=(ctx,dry)=>{let y=M;
+  if(!dry){ctx.fillStyle="#c09231";ctx.fillRect(M,y,6,64)}
+  ctx.textBaseline="alphabetic";
+  if(!dry){ctx.fillStyle="#1a2e5a";ctx.font="700 32px "+SR;ctx.fillText("LAPORAN KEUANGAN TPQ NA BI SA",M+22,y+30);ctx.fillStyle="#8a6420";ctx.font="700 20px "+F;ctx.fillText("BULAN "+bl.toUpperCase(),M+22,y+60)}
+  y+=64+28;
+  for(const t of tabs){
+   if(!dry){ctx.fillStyle="#1d2b28";ctx.font="700 22px "+SR;ctx.fillText(t.title,M,y+18)}
+   y+=30;
+   const xs=[M];t.cw.forEach((w,i)=>xs.push(xs[i]+w*TW/t.cw.reduce((a,b)=>a+b,0)));
+   const rowH=(cells,font)=>Math.max(...cells.map((c,i)=>wrap(ctx,c,xs[i+1]-xs[i]-2*PX,font).length))*LH+2*PY;
+   const rowDraw=(cells,font,bg,fg,hdr)=>{const h=rowH(cells,font);
+    if(!dry){ctx.fillStyle=bg;ctx.fillRect(M,y,TW,h);ctx.fillStyle="#e3e1d9";ctx.fillRect(M,y+h-1,TW,1);ctx.fillStyle=fg;ctx.font=font;
+     cells.forEach((c,i)=>{const w=xs[i+1]-xs[i]-2*PX,ls=wrap(ctx,c,w,font),right=i>=(t.cw.length===5&&t.head[0]==="Tanggal"?2:1);
+      ls.forEach((l,j)=>{ctx.textAlign=hdr?"center":right?"right":"left";const tx=hdr?(xs[i]+xs[i+1])/2:right?xs[i+1]-PX:xs[i]+PX;ctx.fillText(l,tx,y+PY+LH*(j+1)-7)})});ctx.textAlign="left"}
+    y+=h};
+   rowDraw(t.head,"700 17px "+F,"#1a2e5a","#fff",true);
+   for(const r of t.rows){
+    if(r.k==="xo")rowDraw(r.c,"700 17px "+F,"#dff3ea","#0b5a47");
+    else if(r.k==="xt")rowDraw(r.c,"700 17px "+F,"#fbf3df","#8a6420");
+    else if(r.k==="b")rowDraw(r.c,"700 17px "+F,"#ffffff","#16203a");
+    else rowDraw(r.c,"600 17px "+F,"#ffffff","#16203a")}
+   y+=34}
+  if(!dry){ctx.fillStyle="#66708a";ctx.font="600 15px "+F;ctx.textAlign="center";ctx.fillText("Na Bi Sa · Rekap Santri TPQ · dibuat "+new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}),W/2,y+6);ctx.textAlign="left"}
+  return y+M};
+ const mc=document.createElement("canvas").getContext("2d");const H=Math.ceil(draw(mc,true));
+ const cv=document.createElement("canvas");cv.width=W*SC;cv.height=H*SC;const ctx=cv.getContext("2d");ctx.scale(SC,SC);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);draw(ctx,false);
+ return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("png")),"image/png"))}
+let IGB=null,IGU="";
+$("kSalin").onclick=async()=>{try{const b=await kImg();IGB=b;if(IGU)URL.revokeObjectURL(IGU);IGU=URL.createObjectURL(b);$("igImg").src=IGU;$("igMsg").textContent="";
+  $("igShare").hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],"x.png",{type:"image/png"})]}));$("ig").hidden=false}catch(e){ask("Gagal membuat gambar laporan.",{cancel:false})}};
+const igName=()=>"laporan-keuangan-"+KB+".png";
+$("igCopy").onclick=async()=>{const m=$("igMsg");if(!navigator.clipboard||!window.ClipboardItem){m.textContent="Browser ini belum bisa menyalin gambar. Pakai Bagikan atau Unduh.";return}
+ try{await navigator.clipboard.write([new ClipboardItem({"image/png":IGB})]);m.textContent="Gambar tersalin. Tempel di WhatsApp atau chat."}catch(e){m.textContent="Gagal menyalin gambar. Pakai Bagikan atau Unduh."}};
+$("igShare").onclick=async()=>{try{await navigator.share({files:[new File([IGB],igName(),{type:"image/png"})],title:"Laporan keuangan TPQ Na Bi Sa"})}catch(e){}};
+$("igDl").onclick=()=>{const a=document.createElement("a");a.href=IGU;a.download=igName();document.body.appendChild(a);a.click();a.remove()};
+$("igClose").onclick=()=>{$("ig").hidden=true};
 $("kImp").onclick=()=>$("kFile").click();
 $("kFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!canF())return;
  let o;try{o=JSON.parse(await f.text());if(!Array.isArray(o.keu))throw 0}catch(x){return ask("File tidak valid. Pilih file keuangan-impor.json.",{cancel:false})}
