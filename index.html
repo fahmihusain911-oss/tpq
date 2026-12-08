@@ -122,6 +122,7 @@ button:disabled{opacity:.5;cursor:default;box-shadow:none}
 
 <section id="t4" hidden>
 <div class="card"><h2 class="sec">Daftar santri</h2>
+<div class="row" style="margin-bottom:10px"><input id="sQ" class="f" type="search" placeholder="Cari nama panggilan atau nama lengkap" aria-label="Cari santri" autocomplete="off" style="flex:2 1 200px"><select id="sK" class="f" aria-label="Filter kelas" style="flex:1 1 130px"></select></div>
 <div class="row" style="margin-bottom:10px"><button id="naik" class="f">Naik kelas</button><button id="undoNaik" class="alt f" hidden>Batalkan kenaikan terakhir</button></div>
 <div id="sList"></div></div>
 
@@ -339,11 +340,16 @@ function render(){
 const OPEN={};let TM="t",TL=0,rawT=[],rawK=[],rawKA=null,KSUB=false,KB=today().slice(0,7),SL=0,TS=null,rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
 function r1(){
  $("undoNaik").hidden=!S.naik||!isAdm();uzR();pvR();
+ const kopt='<option value="">Semua kelas</option>'+[...new Set(S.santri.map(kl))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("");
+ if($("sK").dataset.o!==kopt){const pv=$("sK").value;$("sK").innerHTML=kopt;$("sK").dataset.o=kopt;$("sK").value=[...$("sK").options].some(o=>o.value===pv)?pv:""}
+ const q=($("sQ").value||"").trim().toLowerCase(),kf=$("sK").value,act=!!(q||kf);
+ const SS=S.santri.filter(s=>(!kf||kl(s)===kf)&&(!q||(s.nama||"").toLowerCase().includes(q)||(s.lengkap||"").toLowerCase().includes(q)));
  if(!S.santri.length){$("sList").innerHTML='<div class="empty">Belum ada santri terdaftar.</div>';return}
- const g={};S.santri.forEach(s=>(g[kl(s)]=g[kl(s)]||[]).push(s));
+ if(!SS.length){$("sList").innerHTML='<div class="empty">Santri tidak ditemukan.</div>';return}
+ const g={};SS.forEach(s=>(g[kl(s)]=g[kl(s)]||[]).push(s));
  $("sList").innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).map(k=>{
   const L=g[k].sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
-  return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" data-sd="${s.id}" style="align-items:center;cursor:pointer"><span>${i+1}. <b>${esc(s.nama)}</b>${s.tahfiz?' <span class="tag">Tahfiz</span>':""}${s.wali||s.hp?`<br><span class="note">${esc(s.wali||"")}${s.wali&&s.hp?" · ":""}${s.hp?`<a href="https://wa.me/${waNum(s.hp)}" target="_blank" rel="noopener">${esc(s.hp)}</a>`:""}</span>`:""}</span><span class="note" style="font-size:22px">›</span></div>`).join("")}</details>`}).join("");
+  return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false&&!act?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" data-sd="${s.id}" style="align-items:center;cursor:pointer"><span>${i+1}. <b>${esc(s.nama)}</b>${s.tahfiz?' <span class="tag">Tahfiz</span>':""}${s.wali||s.hp?`<br><span class="note">${esc(s.wali||"")}${s.wali&&s.hp?" · ":""}${s.hp?`<a href="https://wa.me/${waNum(s.hp)}" target="_blank" rel="noopener">${esc(s.hp)}</a>`:""}</span>`:""}</span><span class="note" style="font-size:22px">›</span></div>`).join("")}</details>`}).join("");
 }
 function r2(){
  const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
@@ -504,6 +510,7 @@ function uzOpen(id){
 function uzTog(){const r=$("uzR").value,pg=r==="pengganti";$("uzKw").hidden=r==="admin";$("uzAkW").hidden=!pg;for(const i of ["uzTf","uzBd","uzLk"])$(i).closest("label").hidden=pg}
 $("uzR").onchange=uzTog;
 $("uzAdd").onclick=()=>uzOpen(null);
+$("sQ").oninput=()=>r1();$("sK").onchange=()=>r1();
 $("uzNo").onclick=()=>{$("uz").hidden=true};
 $("uzList").onclick=async e=>{const ed=e.target.closest("[data-uzed]"),dl=e.target.closest("[data-uzdel]");
  if(ed)uzOpen(ed.dataset.uzed);
