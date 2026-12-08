@@ -305,7 +305,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <p id="eErr" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <div class="row" style="margin-top:8px"><button id="eOk" class="f">Simpan perubahan</button><button id="eNo" class="alt f">Batal</button></div></div></div>
 <div id="dlg" class="ov" hidden><div class="card" style="max-width:360px;width:100%;margin:0"><p id="dMsg" style="margin-top:0;white-space:pre-line"></p><input id="dIn" style="margin-bottom:10px"><div class="row"><button id="dOk" class="f">OK</button><button id="dNo" class="alt f">Batal</button></div></div></div>
-<div id="ig" class="ov" hidden><div class="card" style="max-width:600px;width:100%;margin:auto"><h2 class="sec">Gambar laporan keuangan</h2><img id="igImg" alt="Laporan keuangan bulan ini" style="width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff"><p id="igMsg" class="note" role="status" style="margin:8px 0">Jika tombol tidak berfungsi di browser Anda, tahan lama gambar di atas lalu pilih Salin atau Bagikan.</p><div class="row"><button id="igCopy" class="f">Salin gambar</button><button id="igShare" class="f">Bagikan ke WhatsApp</button><button id="igClose" class="alt f">Tutup</button></div></div></div>
+<div id="ig" class="ov" hidden><div class="card" style="max-width:600px;width:100%;margin:auto"><h2 class="sec">Gambar laporan keuangan</h2><img id="igImg" alt="Laporan keuangan bulan ini" style="width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff"><p id="igMsg" class="note" role="status" style="margin:8px 0">Jika tombol tidak berfungsi di browser Anda, tahan lama gambar di atas lalu pilih Salin atau Bagikan.</p><div class="row"><button id="igCopy" class="f">Salin gambar</button><button id="igShare" class="f">Bagikan ke WhatsApp</button></div>
+<div class="row" style="margin-top:8px"><button id="igDl" class="alt f">Unduh gambar</button><button id="igTxt" class="alt f">Salin teks</button><button id="igClose" class="alt f">Tutup</button></div>
+<a id="igWa" target="_blank" rel="noopener" hidden style="display:block;margin-top:8px;text-align:center;padding:12px;border-radius:10px;background:#1f9d55;color:#fff;font-weight:700;text-decoration:none">Buka WhatsApp</a></div></div>
 <div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpPick" class="alt f" hidden>Pilih file</button><input type="file" id="cpFile" accept=".json,.txt,application/json,text/plain" hidden><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
 
 <script>
@@ -751,7 +753,9 @@ async function kImg(){
  const cv=document.createElement("canvas");cv.width=W*SC;cv.height=H*SC;const ctx=cv.getContext("2d");ctx.scale(SC,SC);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);draw(ctx,false);
  return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("png")),"image/png"))}
 let IGB=null,IGU="";
-$("kSalin").onclick=async()=>{try{const b=await kImg();IGB=b;if(IGU)URL.revokeObjectURL(IGU);IGU=URL.createObjectURL(b);$("igImg").src=IGU;$("ig").hidden=false}catch(e){ask("Gagal membuat gambar laporan.",{cancel:false})}};
+$("kSalin").onclick=async()=>{try{const b=await kImg();IGB=b;if(IGU)URL.revokeObjectURL(IGU);IGU=URL.createObjectURL(b);
+ const du=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(b)});
+ $("igImg").src=du;$("igWa").hidden=true;$("igMsg").textContent="Jika tombol tidak berfungsi di browser Anda, tahan lama gambar di atas lalu pilih Salin atau Bagikan.";$("ig").hidden=false}catch(e){ask("Gagal membuat gambar laporan.",{cancel:false})}};
 const igName=()=>"laporan-keuangan-"+KB+".png";
 let IGE="";
 const igCap=()=>"Laporan Keuangan TPQ Na Bi Sa - "+bulanTxt(KB);
@@ -763,14 +767,19 @@ async function igCopyImg(){IGE="";
   const r=document.createRange();r.selectNode(c);const s=getSelection();s.removeAllRanges();s.addRange(r);
   const ok=document.execCommand("copy");s.removeAllRanges();box.remove();return !!ok}catch(e){return false}}
 $("igCopy").onclick=async()=>{const m=$("igMsg");m.textContent="Menyalin...";
- m.textContent=(await igCopyImg())?"Gambar tersalin. Buka WhatsApp atau chat lalu tempel.":"Belum bisa menyalin otomatis di browser ini ("+IGE+"). Tahan lama gambar di atas lalu pilih Salin atau Bagikan."};
-$("igShare").onclick=async()=>{const m=$("igMsg"),f=new File([IGB],igName(),{type:"image/png"});
- if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
-  try{await navigator.share({files:[f],text:igCap()})}catch(e){if(e&&e.name!=="AbortError")m.textContent="Menu bagikan gagal dibuka ("+((e&&e.name)||"error")+"). Coba Salin gambar."}
-  return}
+ m.textContent=(await igCopyImg())?"Gambar tersalin. Buka WhatsApp atau chat lalu tempel.":"Belum bisa menyalin gambar otomatis di sini ("+IGE+"). Coba Unduh gambar, Salin teks, atau tahan lama gambar di atas."};
+$("igShare").onclick=async()=>{const m=$("igMsg");
+ let f=null;try{f=new File([IGB],igName(),{type:"image/png"})}catch(e){}
+ if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+  try{await navigator.share({files:[f],text:igCap()});return}catch(e){if(e&&e.name==="AbortError")return;m.textContent="Menu bagikan gagal dibuka ("+((e&&e.name)||"error")+"). Coba cara lain di bawah."}}
  const ok=await igCopyImg();
- if(ok){m.textContent="Gambar sudah disalin. WhatsApp dibuka: pilih kontak, lalu tempel gambarnya.";window.open("https://wa.me/?text="+encodeURIComponent(igCap()),"_blank")}
- else m.textContent="Browser ini tidak bisa mengirim gambar langsung. Tahan lama gambar di atas lalu pilih Bagikan."};
+ $("igWa").href="https://wa.me/?text="+encodeURIComponent(igCap());$("igWa").hidden=false;
+ m.textContent=ok?"Gambar sudah disalin. Ketuk Buka WhatsApp, pilih kontak, lalu tempel gambarnya.":"Aplikasi atau browser ini tidak bisa mengirim gambar langsung. Ketuk Unduh gambar lalu kirim lewat WhatsApp, atau pakai Salin teks."};
+$("igDl").onclick=()=>{if(!IGU)return;const a=document.createElement("a");a.href=IGU;a.download=igName();document.body.appendChild(a);a.click();a.remove();$("igMsg").textContent="Gambar diunduh. Cari di folder Unduhan atau Foto, lalu kirim lewat WhatsApp."};
+function kTxt(){const A=kBlok("cash",""),B=kBlok("rek",""),T=kLap(A,B).T,bl=bulanTxt(KB);
+ const b=(n,x)=>n+": "+rp(x.op)+" → "+rp(x.ak)+" (masuk "+rp(x.tm)+", keluar "+rp(x.tk)+")";
+ return ["LAPORAN KEUANGAN TPQ NA BI SA","BULAN "+bl.toUpperCase(),"",b("Saldo Cash",A),b("Saldo Rekening",B),b("TOTAL KESELURUHAN",T)].join("\n")}
+$("igTxt").onclick=()=>{$("ig").hidden=true;copyBox("Laporan keuangan",kTxt())};
 $("igClose").onclick=()=>{$("ig").hidden=true};
 $("kImp").onclick=()=>$("kFile").click();
 $("kFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!canF())return;
