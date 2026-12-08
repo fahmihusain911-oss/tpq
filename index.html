@@ -305,7 +305,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <p id="eErr" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <div class="row" style="margin-top:8px"><button id="eOk" class="f">Simpan perubahan</button><button id="eNo" class="alt f">Batal</button></div></div></div>
 <div id="dlg" class="ov" hidden><div class="card" style="max-width:360px;width:100%;margin:0"><p id="dMsg" style="margin-top:0;white-space:pre-line"></p><input id="dIn" style="margin-bottom:10px"><div class="row"><button id="dOk" class="f">OK</button><button id="dNo" class="alt f">Batal</button></div></div></div>
-<div id="ig" class="ov" hidden><div class="card" style="max-width:600px;width:100%;margin:auto"><h2 class="sec">Gambar laporan keuangan</h2><img id="igImg" alt="Laporan keuangan bulan ini" style="width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff"><p id="igMsg" class="note" role="status" style="margin:8px 0"></p><div class="row"><button id="igCopy" class="f">Salin gambar</button><button id="igShare" class="alt f" hidden>Bagikan</button><button id="igDl" class="alt f">Unduh</button><button id="igClose" class="alt f">Tutup</button></div></div></div>
+<div id="ig" class="ov" hidden><div class="card" style="max-width:600px;width:100%;margin:auto"><h2 class="sec">Gambar laporan keuangan</h2><img id="igImg" alt="Laporan keuangan bulan ini" style="width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff"><p id="igMsg" class="note" role="status" style="margin:8px 0">Jika tombol tidak berfungsi di browser Anda, tahan lama gambar di atas lalu pilih Salin atau Bagikan.</p><div class="row"><button id="igCopy" class="f">Salin gambar</button><button id="igShare" class="f">Bagikan ke WhatsApp</button><button id="igClose" class="alt f">Tutup</button></div></div></div>
 <div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpPick" class="alt f" hidden>Pilih file</button><input type="file" id="cpFile" accept=".json,.txt,application/json,text/plain" hidden><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
 
 <script>
@@ -751,13 +751,26 @@ async function kImg(){
  const cv=document.createElement("canvas");cv.width=W*SC;cv.height=H*SC;const ctx=cv.getContext("2d");ctx.scale(SC,SC);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);draw(ctx,false);
  return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("png")),"image/png"))}
 let IGB=null,IGU="";
-$("kSalin").onclick=async()=>{try{const b=await kImg();IGB=b;if(IGU)URL.revokeObjectURL(IGU);IGU=URL.createObjectURL(b);$("igImg").src=IGU;$("igMsg").textContent="";
-  $("igShare").hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],"x.png",{type:"image/png"})]}));$("ig").hidden=false}catch(e){ask("Gagal membuat gambar laporan.",{cancel:false})}};
+$("kSalin").onclick=async()=>{try{const b=await kImg();IGB=b;if(IGU)URL.revokeObjectURL(IGU);IGU=URL.createObjectURL(b);$("igImg").src=IGU;$("ig").hidden=false}catch(e){ask("Gagal membuat gambar laporan.",{cancel:false})}};
 const igName=()=>"laporan-keuangan-"+KB+".png";
-$("igCopy").onclick=async()=>{const m=$("igMsg");if(!navigator.clipboard||!window.ClipboardItem){m.textContent="Browser ini belum bisa menyalin gambar. Pakai Bagikan atau Unduh.";return}
- try{await navigator.clipboard.write([new ClipboardItem({"image/png":IGB})]);m.textContent="Gambar tersalin. Tempel di WhatsApp atau chat."}catch(e){m.textContent="Gagal menyalin gambar. Pakai Bagikan atau Unduh."}};
-$("igShare").onclick=async()=>{try{await navigator.share({files:[new File([IGB],igName(),{type:"image/png"})],title:"Laporan keuangan TPQ Na Bi Sa"})}catch(e){}};
-$("igDl").onclick=()=>{const a=document.createElement("a");a.href=IGU;a.download=igName();document.body.appendChild(a);a.click();a.remove()};
+let IGE="";
+const igCap=()=>"Laporan Keuangan TPQ Na Bi Sa - "+bulanTxt(KB);
+async function igCopyImg(){IGE="";
+ if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({"image/png":IGB})]);return true}catch(e){IGE=(e&&e.name)||"error"}}
+ else IGE="tidak didukung";
+ try{const box=document.createElement("div");box.contentEditable="true";box.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;opacity:.01;z-index:-1";
+  const c=$("igImg").cloneNode();box.appendChild(c);document.body.appendChild(box);
+  const r=document.createRange();r.selectNode(c);const s=getSelection();s.removeAllRanges();s.addRange(r);
+  const ok=document.execCommand("copy");s.removeAllRanges();box.remove();return !!ok}catch(e){return false}}
+$("igCopy").onclick=async()=>{const m=$("igMsg");m.textContent="Menyalin...";
+ m.textContent=(await igCopyImg())?"Gambar tersalin. Buka WhatsApp atau chat lalu tempel.":"Belum bisa menyalin otomatis di browser ini ("+IGE+"). Tahan lama gambar di atas lalu pilih Salin atau Bagikan."};
+$("igShare").onclick=async()=>{const m=$("igMsg"),f=new File([IGB],igName(),{type:"image/png"});
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+  try{await navigator.share({files:[f],text:igCap()})}catch(e){if(e&&e.name!=="AbortError")m.textContent="Menu bagikan gagal dibuka ("+((e&&e.name)||"error")+"). Coba Salin gambar."}
+  return}
+ const ok=await igCopyImg();
+ if(ok){m.textContent="Gambar sudah disalin. WhatsApp dibuka: pilih kontak, lalu tempel gambarnya.";window.open("https://wa.me/?text="+encodeURIComponent(igCap()),"_blank")}
+ else m.textContent="Browser ini tidak bisa mengirim gambar langsung. Tahan lama gambar di atas lalu pilih Bagikan."};
 $("igClose").onclick=()=>{$("ig").hidden=true};
 $("kImp").onclick=()=>$("kFile").click();
 $("kFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!canF())return;
