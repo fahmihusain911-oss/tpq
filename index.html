@@ -267,6 +267,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <div class="card" id="nCard" hidden><div class="top"><h2 class="sec" id="nTitle"></h2><input type="month" id="bulan" aria-label="Bulan" style="width:auto"></div>
 <div style="overflow-x:auto"><table><thead><tr><th>Nama</th><th>Posisi</th><th>Setoran</th><th>Nilai</th></tr></thead><tbody id="nRk"></tbody></table></div>
 <p class="note" style="margin:8px 0 0">⚠ = rata-rata nilai di bawah 85</p></div>
+<div class="card" id="dCard" hidden><h2 class="sec" id="dTitle">Daftar setoran per tanggal</h2><div class="row" style="margin-bottom:8px"><div class="f"><label for="dBln">Bulan</label><input type="month" id="dBln"></div><div class="f"><label for="dTgl">Tanggal (opsional)</label><input type="date" id="dTgl"></div></div><button class="alt" id="dAll" type="button" hidden style="margin-bottom:8px">Tampilkan semua tanggal</button><p class="note" id="dSum" style="margin:0 0 6px"></p><div id="dList"></div></div>
 <div class="card" id="qCard" hidden><h2 class="sec" id="qTitle"></h2><div style="overflow-x:auto"><table><thead><tr><th>Nama</th><th>Posisi</th><th>Setoran</th></tr></thead><tbody id="qRk"></tbody></table></div>
 <p class="note" style="margin:8px 0 0">⚠ = belum memenuhi setoran minimal 2x seminggu</p></div>
 <div class="card" id="tCard" hidden><h2 class="sec" id="tTitle"></h2><div style="overflow-x:auto"><table><thead><tr><th>Nama</th><th>Posisi</th><th>Setoran</th><th>Nilai</th></tr></thead><tbody id="tRk"></tbody></table></div><p class="note" style="margin:8px 0 0">⚠ = rata-rata nilai di bawah 85</p></div>
@@ -430,6 +431,7 @@ function r3(){
  const vf=S.santri.filter(s=>s.tahfiz&&(!KF||kelasBulan(s,BL).has(KF)));
  $("tCard").hidden=!vf.length;$("tTitle").textContent="Rekap Program Tahfiz - "+bulanTxt(BL);
  $("tRk").innerHTML=vf.map(s=>{const a=tfOf(s.id),m=a.filter(x=>x.tgl.startsWith(BL)),av=avg(m),w=low(av);return `<tr${w?' class="low"':""}><td>${w?"⚠ ":""}${esc(s.nama)}</td><td>${esc(tfPos(a))}</td><td>${m.length}</td><td>${fmtN(av)}</td></tr>`}).join("");
+ rD();
  if(!c)return;
  const e=c.entri,nl=avg(e),q=isQ(c),ro=!canS(c);
  $("roMsg").hidden=!ro;
@@ -844,6 +846,28 @@ $("list").onclick=async e=>{const ed=e.target.closest("[data-edit]"),b=e.target.
  if(ed){const c=cur(),x=c&&c.entri.find(y=>y.id===ed.dataset.edit);if(x)openEd(x,isQ(c));return}
  if(!b||!(await ask("Hapus setoran ini?",{ok:"Hapus"})))return;
  try{if(DB)await DB.collection("setoran").doc(b.dataset.del).delete();else{const c=cur();c.entri=c.entri.filter(x=>x.id!==b.dataset.del);local();render()}}catch(x){fail(x)}};
+
+let DM=BL,DT="";
+const tglL=t=>new Date(t+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+function rD(){
+ const base=S.santri.filter(canS);$("dCard").hidden=!base.length;if(!base.length)return;
+ $("dBln").value=DM;$("dTgl").value=DT;$("dAll").hidden=!DT;
+ const rows=[];base.forEach(s=>s.entri.forEach(x=>{if(!x.tgl.startsWith(DM)||(DT&&x.tgl!==DT)||(KF&&kelasPada(s,x.tgl)!==KF))return;rows.push({s,x})}));
+ const g={};rows.forEach(r=>(g[r.x.tgl]=g[r.x.tgl]||[]).push(r));
+ const ds=Object.keys(g).sort((a,b)=>b.localeCompare(a));
+ $("dTitle").textContent="Setoran per tanggal - "+(DT?new Date(DT+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):bulanTxt(DM));
+ $("dSum").textContent=rows.length?rows.length+" setoran dari "+new Set(rows.map(r=>r.s.id)).size+" santri"+(KF?" (kelas "+KF+")":""):"";
+ $("dList").innerHTML=ds.length?ds.map(t=>{const L=g[t].sort((a,b)=>kelasPada(a.s,t).localeCompare(kelasPada(b.s,t),"id",{numeric:true})||a.s.nama.localeCompare(b.s.nama,"id"));
+  return `<div class="grp"><details open><summary>${esc(tglL(t))} <span class="tag">${L.length} santri</span></summary>${L.map(({s,x})=>`<div class="ent"><div class="top"><span><b>${esc(s.nama)}</b> <span class="note">${esc(kelasPada(s,t))}</span></span>${x.nilai!==""&&x.nilai!=null?`<span class="nilai">${esc(fmtN(x.nilai))}</span>`:""}</div><div class="note">${x.status?`<span class="tag">${esc(x.status)}</span> `:""}${esc(x.jilid)}${x.hal?" hal. "+esc(hr(x)):""}${x.salah!=null&&x.salah!==""?" · "+esc(x.salah)+" salah":""}${x.cat?" · "+esc(x.cat):""} <button class="ed" data-dedit="${esc(String(x.id))}" data-sid="${esc(String(s.id))}">Ubah</button><button class="del" data-ddel="${esc(String(x.id))}" data-sid="${esc(String(s.id))}">Hapus</button></div></div>`).join("")}</details></div>`}).join(""):'<div class="empty">Belum ada setoran pada waktu yang dipilih.</div>'}
+$("dBln").onchange=()=>{DM=$("dBln").value||DM;if(DT&&!DT.startsWith(DM))DT="";rD()};
+$("dTgl").onchange=()=>{DT=$("dTgl").value;if(DT)DM=DT.slice(0,7);rD()};
+$("dAll").onclick=()=>{DT="";rD()};
+$("dList").onclick=async e=>{const ed=e.target.closest("[data-dedit]"),dl=e.target.closest("[data-ddel]"),b=ed||dl;if(!b)return;
+ const s=S.santri.find(y=>String(y.id)===b.dataset.sid);if(!s||!canS(s))return;
+ const id=ed?ed.dataset.dedit:dl.dataset.ddel,x=s.entri.find(y=>String(y.id)===id);if(!x)return;
+ if(ed){S.aktif=s.id;openEd(x,isQ(s));return}
+ if(!(await ask("Hapus setoran "+s.nama+" tanggal "+tglL(x.tgl)+"?",{ok:"Hapus"})))return;
+ try{if(DB)await DB.collection("setoran").doc(String(x.id)).delete();else{s.entri=s.entri.filter(y=>String(y.id)!==id);local();render()}}catch(err){fail(err)}};
 
 function pjLap(c){
  const k=c.kelas||"";
