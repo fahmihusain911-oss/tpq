@@ -110,14 +110,15 @@ button:disabled{opacity:.5;cursor:default}
 
 <section id="t6" hidden>
 <div class="card"><div class="top"><h2 class="sec" style="margin:0">Keuangan TPQ</h2><input type="month" id="kBulan" aria-label="Bulan" style="width:auto"></div></div>
-<div class="card"><h2 class="sec">Catat transaksi</h2>
+<div class="card" id="kRo" hidden><p class="note" style="margin:0">Anda hanya bisa melihat keuangan, tidak bisa mengubahnya.</p></div>
+<div class="card" id="kForm"><h2 class="sec">Catat transaksi</h2>
 <div class="row"><div class="f"><label for="kTgl">Tanggal</label><input type="date" id="kTgl"></div><div class="f"><label for="kAkun">Dompet</label><select id="kAkun"><option value="cash">Cash</option><option value="rek">Rekening</option></select></div><div class="f"><label for="kJenis">Jenis</label><select id="kJenis"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select></div></div>
 <label for="kKet" style="margin-top:8px">Keterangan</label><input id="kKet" placeholder="mis. SPP (Hana)">
 <label for="kJml" style="margin-top:8px">Jumlah (Rp)</label><input id="kJml" type="number" inputmode="numeric" min="0">
 <p id="kErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <button id="kSimpan" style="width:100%;margin-top:8px">Simpan transaksi</button></div>
 <div id="kTabel"></div>
-<div class="card"><p class="note" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kSalin">Salin laporan</button><button class="alt f" id="kAwal">Atur saldo awal</button><button class="alt f" id="kImp">Impor data Excel</button></div><input type="file" id="kFile" accept=".json,application/json,text/plain" hidden></div>
+<div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kSalin">Salin laporan</button><button class="alt f" id="kAwal">Atur saldo awal</button><button class="alt f" id="kImp">Impor data Excel</button></div><input type="file" id="kFile" accept=".json,application/json,text/plain" hidden></div>
 </section>
 
 <section id="t2" hidden>
@@ -183,6 +184,7 @@ button:disabled{opacity:.5;cursor:default}
 <div id="login" class="ov" hidden style="background:var(--bg);z-index:60"><div class="card" style="max-width:360px;width:100%;margin:auto"><h1 style="font-size:26px;margin:0 0 4px">Na Bi Sa · Rekap Santri</h1><p class="note" style="margin:0 0 12px">Masuk dengan akun TPQ.</p><label for="lgU">Nama pengguna</label><input id="lgU" autocomplete="username" autocapitalize="none"><label for="lgP" style="margin-top:8px">Kata sandi</label><input id="lgP" type="password" autocomplete="current-password"><p id="lgErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><button id="lgOk" style="width:100%;margin-top:8px">Masuk</button></div></div>
 <div id="uz" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ustaz/ustazah</h2><label for="uzU">Nama pengguna (yang dipakai login)</label><input id="uzU" autocapitalize="none"><label for="uzR" style="margin-top:8px">Peran</label><select id="uzR"><option value="ustaz">Ustaz/ustazah (kelas tertentu)</option><option value="admin">Admin (semua kelas)</option></select><div id="uzKw" style="margin-top:8px"><label>Kelas yang dipegang</label><div id="uzK" style="max-height:30vh;overflow:auto"></div></div><label class="ck" style="margin-top:8px"><input type="checkbox" id="uzTf"> Pengajar Program Tahfiz</label>
 <label class="ck" style="margin-top:8px"><input type="checkbox" id="uzBd"> Bendahara (mengelola keuangan)</label>
+<label class="ck" style="margin-top:8px"><input type="checkbox" id="uzLk"> Boleh melihat keuangan (tanpa mengedit)</label>
 <p id="uzErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><div class="row" style="margin-top:8px"><button id="uzOk" class="f">Simpan</button><button id="uzNo" class="alt f">Batal</button></div></div></div>
 <div id="sd" class="ov" hidden><div class="card" style="max-width:440px;width:100%;margin:auto"><h2 class="sec" id="sdT" style="margin-bottom:2px"></h2><p class="note" id="sdK" style="margin:0 0 10px"></p><div id="sdB"></div><div class="row" style="margin-top:12px"><button id="sdEd" class="f">Ubah</button><button id="sdDel" class="alt f" style="color:var(--danger);border-color:var(--danger)">Hapus</button><button id="sdNo" class="alt f">Tutup</button></div></div></div>
 <div id="te" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ubah setoran tahfiz</h2>
@@ -234,6 +236,7 @@ const canK=k=>!DB||isAdm()||!!(ME&&(ME.kelas||[]).includes(k||""));
 const canS=s=>canK(s.kelas);
 const canT=()=>!DB||isAdm()||!!(ME&&ME.tahfiz);
 const canF=()=>!DB||isAdm()||!!(ME&&ME.bendahara);
+const canFv=()=>canF()||!!(ME&&ME.lihatKeu);
 const canReg=()=>!DB||!!ME;
 const kelasPada=(s,t)=>{const h=s.hist;if(!h||!h.length)return kl(s);let k=h[0].k;for(const x of h)if(x.dari<=t)k=x.k;return k};
 const kelasBulan=(s,ym)=>{const o=new Set([kelasPada(s,ym+"-01")]);(s.hist||[]).forEach(x=>{if(x.dari.startsWith(ym))o.add(x.k)});return o};
@@ -275,12 +278,12 @@ $("cpCopy").onclick=async()=>{if(RS){doRestore();return}const x=$("cpX");x.focus
  $("cpMsg").textContent=ok?"Tersalin. Tempel di WhatsApp atau catatan.":"Belum bisa menyalin otomatis. Tekan lama teks di atas lalu pilih Salin."};
 $("cpClose").onclick=()=>{$("cp").hidden=true};
 
-function build(){S.pres=rawP;S.tf=rawT;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:m.kelas||[],sebut:m.sebut||"",tahfiz:!!m.tahfiz,bendahara:!!m.bendahara}:null})();
+function build(){S.pres=rawP;S.tf=rawT;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:m.kelas||[],sebut:m.sebut||"",tahfiz:!!m.tahfiz,bendahara:!!m.bendahara,lihatKeu:!!m.lihatKeu}:null})();
  S.keu=rawK;S.keuAwal=rawKA;
- if(DB&&canF()&&!KSUB){KSUB=true;UN.push(DB.collection("keuangan").onSnapshot(q=>{const r=q.docs.map(d=>({id:d.id,...d.data()}));rawK=r.filter(x=>x.id!=="_awal");const a=r.find(x=>x.id==="_awal");rawKA=a?{mulai:a.mulai,cash:+a.cash||0,rek:+a.rek||0}:null;build()},()=>{KSUB=false}))}S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));
+ if(DB&&canFv()&&!KSUB){KSUB=true;UN.push(DB.collection("keuangan").onSnapshot(q=>{const r=q.docs.map(d=>({id:d.id,...d.data()}));rawK=r.filter(x=>x.id!=="_awal");const a=r.find(x=>x.id==="_awal");rawKA=a?{mulai:a.mulai,cash:+a.cash||0,rek:+a.rek||0}:null;build()},()=>{KSUB=false}))}S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));
  S.santri=S.santri.filter(s=>!hid(s.kelas));render()}
 function render(){
- if(TAB===6&&!canF())TAB=1;$("tb6").hidden=!canF();
+ if(TAB===6&&!canFv())TAB=1;$("tb6").hidden=!canFv();
  for(const n of [1,2,3,4,5,6]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
  const rn=$("roleNote");
  if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz/ustazah, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin.":(ME.sebut||"Ustaz")+" kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")+(ME.tahfiz?" · Program Tahfiz":"")}else rn.hidden=true;
@@ -450,7 +453,7 @@ function uzR(){
  $("uzCard").hidden=!(DB&&isAdm());
  if(!DB||!isAdm())return;
  const L=S.ustaz||[];
- $("uzList").innerHTML=L.length?[...L].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<div class="ent top" style="align-items:center"><span><b>${esc(uzName(u.id))}</b> <span class="tag">${u.role==="admin"?"Admin":(u.sebut||"Ustaz")}</span>${u.tahfiz?' <span class="tag">Tahfiz</span>':""}${u.bendahara?' <span class="tag">Bendahara</span>':""}${u.lengkap||u.hp?`<br><span class="note">${esc(u.lengkap||"")}${u.lengkap&&u.hp?" · ":""}${u.hp?`<a href="https://wa.me/${waNum(u.hp)}" target="_blank" rel="noopener">${esc(u.hp)}</a>`:""}</span>`:""}${u.role==="admin"?"":`<br><span class="note">${esc((u.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada kelas")}</span>`}</span><span><button class="ed" data-uzed="${esc(u.id)}">Ubah</button><button class="del" data-uzdel="${esc(u.id)}">Hapus</button></span></div>`).join(""):'<div class="empty">Belum ada ustaz terdaftar.</div>';
+ $("uzList").innerHTML=L.length?[...L].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<div class="ent top" style="align-items:center"><span><b>${esc(uzName(u.id))}</b> <span class="tag">${u.role==="admin"?"Admin":(u.sebut||"Ustaz")}</span>${u.tahfiz?' <span class="tag">Tahfiz</span>':""}${u.bendahara?' <span class="tag">Bendahara</span>':u.lihatKeu?' <span class="tag">Lihat keuangan</span>':""}${u.lengkap||u.hp?`<br><span class="note">${esc(u.lengkap||"")}${u.lengkap&&u.hp?" · ":""}${u.hp?`<a href="https://wa.me/${waNum(u.hp)}" target="_blank" rel="noopener">${esc(u.hp)}</a>`:""}</span>`:""}${u.role==="admin"?"":`<br><span class="note">${esc((u.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada kelas")}</span>`}</span><span><button class="ed" data-uzed="${esc(u.id)}">Ubah</button><button class="del" data-uzdel="${esc(u.id)}">Hapus</button></span></div>`).join(""):'<div class="empty">Belum ada ustaz terdaftar.</div>';
 }
 function uzOpen(id){
  const u=id?(S.ustaz||[]).find(x=>x.id===id):null;UZID=id||null;
@@ -458,7 +461,7 @@ function uzOpen(id){
  const sel=new Set(u?u.kelas||[]:[]);
  const all=[...new Set([...S.santri.map(s=>s.kelas||""),...KQ,...sel])].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
  $("uzK").innerHTML=all.map(k=>`<label class="ck" style="margin:4px 0"><input type="checkbox" data-uzk="${esc(k)}"${sel.has(k)?" checked":""}> ${esc(k||"Tanpa kelas")}</label>`).join("");
- $("uzKw").hidden=$("uzR").value==="admin";$("uzTf").checked=!!(u&&u.tahfiz);$("uzBd").checked=!!(u&&u.bendahara);$("uzErr").textContent="";$("uz").hidden=false}
+ $("uzKw").hidden=$("uzR").value==="admin";$("uzTf").checked=!!(u&&u.tahfiz);$("uzBd").checked=!!(u&&u.bendahara);$("uzLk").checked=!!(u&&u.lihatKeu);$("uzErr").textContent="";$("uz").hidden=false}
 $("uzR").onchange=()=>{$("uzKw").hidden=$("uzR").value==="admin"};
 $("uzAdd").onclick=()=>uzOpen(null);
 $("uzNo").onclick=()=>{$("uz").hidden=true};
@@ -470,7 +473,7 @@ $("uzList").onclick=async e=>{const ed=e.target.closest("[data-uzed]"),dl=e.targ
 $("uzOk").onclick=async()=>{const un=$("uzU").value.trim();if(!un){$("uzErr").textContent="Isi nama pengguna.";return}
  const id=UZID||uzMail(un),role=$("uzR").value,kelas=role==="admin"?[]:[...$("uzK").querySelectorAll("[data-uzk]:checked")].map(i=>i.dataset.uzk);
  if(id===MYMAIL&&role!=="admin"){$("uzErr").textContent="Anda tidak bisa menurunkan peran akun sendiri.";return}
- try{await DB.collection("ustaz").doc(id).set({nama:uzName(id),role,kelas,tahfiz:$("uzTf").checked,bendahara:$("uzBd").checked},{merge:true})}catch(x){return fail(x)}
+ try{await DB.collection("ustaz").doc(id).set({nama:uzName(id),role,kelas,tahfiz:$("uzTf").checked,bendahara:$("uzBd").checked,lihatKeu:$("uzLk").checked},{merge:true})}catch(x){return fail(x)}
  $("uz").hidden=true};
 function rAk(){
  const on=!!DB;$("akCard").hidden=!on;$("akOff").hidden=on;
@@ -578,6 +581,7 @@ function kLap(A,B){
 }
 function kR(){
  $("kBulan").value=KB;
+ const ed=canF();$("kForm").hidden=!ed;$("kRo").hidden=ed;$("kNote").hidden=!ed;$("kAwal").hidden=!ed;$("kImp").hidden=!ed;
  const A=kBlok("cash","SALDO CASH"),B=kBlok("rek","SALDO REKENING"),L=kLap(A,B);
  $("kTabel").innerHTML=A.html+B.html+L.html;
 }
@@ -696,16 +700,31 @@ $("list").onclick=async e=>{const ed=e.target.closest("[data-edit]"),b=e.target.
  if(!b||!(await ask("Hapus setoran ini?",{ok:"Hapus"})))return;
  try{if(DB)await DB.collection("setoran").doc(b.dataset.del).delete();else{const c=cur();c.entri=c.entri.filter(x=>x.id!==b.dataset.del);local();render()}}catch(x){fail(x)}};
 
+function pjLap(c){
+ const k=c.kelas||"";
+ let L=(S.ustaz||[]).filter(u=>u.role!=="admin"&&(u.kelas||[]).includes(k));
+ if(!L.length&&MYMAIL){const me=(S.ustaz||[]).find(u=>u.id===MYMAIL);if(me)L=[me]}
+ if(!L.length)return "Ustaz/ustazah: -";
+ const sb=L.length===1&&L[0].sebut?L[0].sebut:"Ustaz/ustazah";
+ return sb+": "+L.map(u=>u.lengkap||uzName(u.id)).join(", ");
+}
 $("lapBtn").onclick=()=>{
- const c=cur();if(!c)return;const ym=BL;
+ const c=cur();if(!c)return;const ym=BL,q=isQ(c);
  const m=c.entri.filter(x=>x.tgl.startsWith(ym)).sort((a,b)=>a.tgl.localeCompare(b.tgl)||a.id-b.id);
  const f=d=>new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"});
- const rows=m.map(x=>`${f(x.tgl)}: ${x.jilid}${x.hal?" hal. "+hr(x):""} - ${x.status}${x.nilai!==""?" (nilai "+fmtN(x.nilai)+")":""}${x.cat?". "+x.cat:""}`);
- const lulus=m.filter(x=>x.status==="Lulus jilid").map(x=>x.jilid),l=m[m.length-1];
- lapBox(c,["LAPORAN NGAJI TILAWATI",c.nama+" ("+kl(c)+")","Bulan: "+bulanTxt(ym),"",
+ const rows=m.map(x=>`${f(x.tgl)}: ${x.jilid}${x.hal?" hal. "+hr(x):""}${x.nilai!==""?" - "+x.status+" (nilai = "+fmtN(x.nilai)+")":""}`);
+ const l=m[m.length-1],w=weak(c.entri),kk=kl(c),kls=/^\d+[A-Za-z]?$/.test(kk)?"Kelas "+kk:kk;
+ const judul=q?"TTO":isA(c)?"AL-QUR’AN":"TILAWATI";
+ const av=avg(m),rata=q?"Sertifikasi lulus: "+(Array.from({length:30},(_,i)=>i+1).filter(j=>{const x=sget(c.id,j);return x.cek&&x.ket==="Lulus"}).map(j=>"Juz "+j).join(", ")||"-"):"Rata-rata nilai: "+(av==="-"?"-":"*"+fmtN(av)+"*");
+ const T=["Assalamu’alaikum warahmatullahi wabarakatuh.","","Ayah/Bunda yang kami hormati, berikut kami sampaikan laporan evaluasi perkembangan belajar ananda selama mengikuti pembelajaran di TPQ. Semoga informasi ini dapat menjadi bahan perhatian dan pendampingan bersama di rumah.","",
+  "*LAPORAN NGAJI "+judul+"*",(c.lengkap||c.nama)+" ("+kls+")","Bulan: "+bulanTxt(ym),"",
   "Kehadiran: "+ST.map(v=>v+" "+S.pres.filter(p=>p.sid===c.id&&p.tgl.startsWith(ym)&&p.st===v).length).join(", "),
-  "Jumlah setoran: "+m.length,isQ(c)?"Sertifikasi lulus: "+(Array.from({length:30},(_,i)=>i+1).filter(j=>{const x=sget(c.id,j);return x.cek&&x.ket==="Lulus"}).map(j=>"Juz "+j).join(", ")||"-"):"Rata-rata nilai: "+fmtN(avg(m)),"Posisi akhir bulan: "+(l?pe(l):pos(c.entri)),
-  ...(lulus.length?["Lulus: "+lulus.join(", ")]:[]),...(weak(c.entri).length?["","Perlu dipelajari lagi: "+weak(c.entri).map(x=>x.jilid+" hal. "+(x.a===x.b?x.a:x.a+"–"+x.b)+" ("+fmtN(x.nilai)+")").join(", ")]:[]),...(c.tahfiz?(()=>{const a=tfOf(c.id),m2=a.filter(x=>x.tgl.startsWith(ym));return ["","PROGRAM TAHFIZ","Posisi akhir: "+tfPos(a),"Jumlah setoran bulan ini: "+m2.length,"Rata-rata nilai: "+avg(m2)]})():[]),"","Rincian:",...(rows.length?rows:["Belum ada setoran bulan ini."]),"","Ustaz/ustazah: ____________     Wali santri: ____________"].join("\n"));
+  "Jumlah setoran: "+m.length,rata,"Posisi akhir bulan: "+(l?pe(l):pos(c.entri))];
+ if(w.length)T.push("","*Perlu dipelajari lagi: "+w.map(x=>x.jilid+" hal. "+(x.a===x.b?x.a:x.a+"–"+x.b)).join(", ")+"*");
+ T.push("","Rincian:",...(rows.length?rows:["Belum ada setoran bulan ini."]));
+ if(c.tahfiz){const a=tfOf(c.id),m2=a.filter(x=>x.tgl.startsWith(ym)),a2=avg(m2);T.push("","*PROGRAM TAHFIZ*","Posisi akhir: "+tfPos(a),"Jumlah setoran: "+m2.length,"Rata-rata nilai: "+(a2==="-"?"-":"*"+fmtN(a2)+"*"))}
+ T.push("","Semoga Allah SWT senantiasa memberikan kemudahan kepada ananda dalam menuntut ilmu, menjadikan Al-Qur’an sebagai cahaya hati dan pedoman hidupnya, serta memberikan istiqamah dalam belajar dan mengamalkan ilmu yang telah diperoleh. Aamiin","",pjLap(c));
+ lapBox(c,T.join("\n"));
 };
 $("salin").onclick=()=>copyBox("Cadangan data",JSON.stringify({santri:S.santri,pres:S.pres,sert:S.sert,tf:S.tf}));
 
