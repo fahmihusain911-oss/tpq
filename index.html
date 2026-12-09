@@ -154,7 +154,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 .ftr .orn{margin:0 0 8px}
 .igv{position:fixed;inset:0;z-index:60;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}
 .igv img{display:block;width:100%;height:auto}
-.igbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#1a2e5a;color:#fff;font-size:12.5px;line-height:1.3}
+.igbar{position:sticky;top:0;display:flex;flex-direction:column;gap:8px;padding:8px 12px 10px;background:#1a2e5a;color:#fff;font-size:12.5px;line-height:1.3}
+.igtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.igact{display:flex;gap:8px}
+.igbar .igact button{flex:1;background:#fff;color:#1a2e5a;border:1px solid #fff;box-shadow:none;padding:9px 8px;font-size:14px}
 .igbar button{flex:none;padding:6px 14px;background:rgba(255,255,255,.16);box-shadow:none;border:1px solid rgba(255,255,255,.4)}
 .igv.clean .igbar{display:none}
 .net{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:70;max-width:calc(100% - 24px);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);text-align:center}
@@ -319,7 +322,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <p id="eErr" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <div class="row" style="margin-top:8px"><button id="eOk" class="f">Simpan perubahan</button><button id="eNo" class="alt f">Batal</button></div></div></div>
 <div id="dlg" class="ov" hidden><div class="card" style="max-width:360px;width:100%;margin:0"><p id="dMsg" style="margin-top:0;white-space:pre-line"></p><input id="dIn" style="margin-bottom:10px"><div class="row"><button id="dOk" class="f">OK</button><button id="dNo" class="alt f">Batal</button></div></div></div>
-<div id="ig" class="igv" hidden><div class="igbar"><span>Ketuk gambar untuk menyembunyikan bar ini, lalu screenshot.</span><button id="igClose" type="button">Tutup</button></div><img id="igImg" alt="Laporan keuangan bulan ini"></div>
+<div id="ig" class="igv" hidden><div class="igbar"><div class="igtop"><span id="igMsg"></span><button id="igClose" type="button">Tutup</button></div><div class="igact"><button id="igCopy" type="button">Salin gambar</button><button id="igShare" type="button">Bagikan ke WhatsApp</button></div></div><img id="igImg" alt="Laporan keuangan bulan ini"></div>
 <div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpPick" class="alt f" hidden>Pilih file</button><input type="file" id="cpFile" accept=".json,.txt,application/json,text/plain" hidden><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
 
 <script>
@@ -764,10 +767,30 @@ async function kImg(){
  const mc=document.createElement("canvas").getContext("2d");const H=Math.ceil(draw(mc,true));
  const cv=document.createElement("canvas");cv.width=W*SC;cv.height=H*SC;const ctx=cv.getContext("2d");ctx.scale(SC,SC);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);draw(ctx,false);
  return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("png")),"image/png"))}
-let IGB=null,IGU="";
-$("kSalin").onclick=async()=>{try{const b=await kImg();IGB=b;if(IGU)URL.revokeObjectURL(IGU);IGU=URL.createObjectURL(b);$("igImg").src=IGU;$("ig").classList.remove("clean");$("ig").hidden=false;$("ig").scrollTop=0}catch(e){ask("Gagal membuat gambar laporan.",{cancel:false})}};
-$("igClose").onclick=e=>{e.stopPropagation();$("ig").hidden=true};
+let IGB=null,IGU="",IGE="";
+const IGDEF="Salin atau bagikan gambar ini. Atau ketuk gambar untuk menyembunyikan bar ini, lalu screenshot.";
+const igName=()=>"laporan-keuangan-"+KB+".png",igCap=()=>"Laporan Keuangan TPQ Na Bi Sa - "+bulanTxt(KB);
+async function igCopyImg(){IGE="";
+ if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({"image/png":IGB})]);return true}catch(e){IGE=(e&&e.name)||"error"}}
+ else IGE="tidak didukung";
+ try{const box=document.createElement("div");box.contentEditable="true";box.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;opacity:.01;z-index:-1";
+  const c=$("igImg").cloneNode();box.appendChild(c);document.body.appendChild(box);
+  const r=document.createRange();r.selectNode(c);const s=getSelection();s.removeAllRanges();s.addRange(r);
+  const ok=document.execCommand("copy");s.removeAllRanges();box.remove();return !!ok}catch(e){return false}}
+
+$("kSalin").onclick=async()=>{try{const b=await kImg();IGB=b;if(IGU)URL.revokeObjectURL(IGU);IGU=URL.createObjectURL(b);$("igImg").src=IGU;$("ig").classList.remove("clean");$("igMsg").textContent=IGDEF;$("ig").hidden=false;$("ig").scrollTop=0}catch(e){ask("Gagal membuat gambar laporan.",{cancel:false})}};
+$("igClose").onclick=()=>{$("ig").hidden=true};
+document.querySelector(".igbar").onclick=e=>e.stopPropagation();
 $("ig").onclick=()=>$("ig").classList.toggle("clean");
+$("igCopy").onclick=async()=>{const m=$("igMsg");m.textContent="Menyalin...";
+ m.textContent=(await igCopyImg())?"Gambar tersalin. Buka WhatsApp atau chat lalu tempel.":"Belum bisa menyalin di browser ini ("+IGE+"). Ketuk gambar untuk menyembunyikan bar, lalu screenshot."};
+$("igShare").onclick=async()=>{const m=$("igMsg"),f=new File([IGB],igName(),{type:"image/png"});
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+  try{await navigator.share({files:[f],text:igCap()})}catch(e){if(e&&e.name!=="AbortError")m.textContent="Menu bagikan gagal dibuka ("+((e&&e.name)||"error")+"). Coba Salin gambar."}
+  return}
+ const ok=await igCopyImg();
+ if(ok){m.textContent="Gambar sudah disalin. WhatsApp dibuka: pilih kontak, lalu tempel gambarnya.";window.open("https://wa.me/?text="+encodeURIComponent(igCap()),"_blank")}
+ else m.textContent="Browser ini tidak bisa mengirim gambar langsung. Ketuk gambar untuk menyembunyikan bar, lalu screenshot."};
 $("kImp").onclick=()=>$("kFile").click();
 $("kFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!canF())return;
  let o;try{o=JSON.parse(await f.text());if(!Array.isArray(o.keu))throw 0}catch(x){return ask("File tidak valid. Pilih file keuangan-impor.json.",{cancel:false})}
