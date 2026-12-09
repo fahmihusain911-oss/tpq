@@ -1243,14 +1243,16 @@ function ipGuess(an){const base=an.hdr||BL,c=new Set([ymAdd(base,-2),ymAdd(base,
  [...c].sort().forEach(m=>{const s=an.days.filter(x=>ipWD(m,x.d)).length+(m===base?.5:0);if(s>bs){bs=s;best=m}});return best}
 const ipN=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 function ipPlan(an,ym){
- const sn=S.santri.map(s=>({s,n:ipN(s.nama)})),recs=[],un=[],fz=[],cnt={Hadir:0,Izin:0,Sakit:0,Alpa:0};let exist=0;
+ const sn=S.santri.map(s=>({s,n:ipN(s.nama),l:ipN(s.lengkap||"")})),recs=[],un=[],fz=[],cnt={Hadir:0,Izin:0,Sakit:0,Alpa:0};let exist=0;
+ const sub=(a,b)=>{if(!a||!b)return false;const x=a.split(" "),y=b.split(" "),[p,q]=x.length<=y.length?[x,y]:[y,x];return p.length>=2&&p.every(w=>q.includes(w))};
  const skipDays=an.days.filter(x=>!ipWD(ym,x.d)).map(x=>x.d);
  const act=an.days.map((x,i)=>an.people.some(p=>p.v[i]===true||(typeof p.v[i]==="string"&&p.v[i].trim()!=="")));
  const libur=an.days.filter((x,i)=>!act[i]&&ipWD(ym,x.d)).map(x=>x.d);
  for(const p of an.people){
-  const n=ipN(p.nama);let m=sn.filter(x=>x.n===n);
-  if(!m.length){const tk=n.split(" ");m=sn.filter(x=>{const t2=x.n.split(" ");const [a,b]=tk.length<=t2.length?[tk,t2]:[t2,tk];return a.every(w=>b.includes(w))});if(m.length===1)fz.push([p.nama,m[0].s.nama])}
-  if(m.length!==1){un.push(p.nama+(m.length>1?" (nama ganda di aplikasi)":""));continue}
+  const n=ipN(p.nama);let m=sn.filter(x=>x.l&&x.l===n);
+  if(!m.length)m=sn.filter(x=>x.n===n);
+  if(!m.length){m=sn.filter(x=>sub(n,x.l));if(!m.length)m=sn.filter(x=>sub(n,x.n));if(m.length===1)fz.push([p.nama,(m[0].s.lengkap||m[0].s.nama)+(m[0].s.lengkap?" ("+m[0].s.nama+")":"")])}
+ if(m.length!==1){un.push(p.nama+(m.length>1?" (nama ganda di aplikasi)":""));continue}
   const s=m[0].s;let any=false;
   p.v.forEach((v,i)=>{const d=an.days[i].d;if(!ipWD(ym,d))return;let st=null;
    if(v===true)st="Hadir";else if(v===false){if(act[i])st="Alpa"}
