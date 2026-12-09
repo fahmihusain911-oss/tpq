@@ -260,6 +260,7 @@ body.printing::before,body.printing::after{display:none!important}
 <div id="pList"></div></div>
 <div class="card"><div class="top"><h2 class="sec" id="pTitle"></h2><input type="month" id="pbulan" aria-label="Bulan" style="width:auto"></div>
 <div style="overflow-x:auto"><table><thead><tr><th>Nama</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th></tr></thead><tbody id="pRk"></tbody></table></div></div>
+<div class="card" id="ipCard" hidden><h2 class="sec">Impor presensi dari Excel</h2><p class="note" style="margin:0 0 8px">Khusus admin. Untuk memasukkan data presensi bulan lalu dari file Excel (kolom B nama, baris tanggal, TRUE = hadir). Ada pratinjau sebelum data disimpan.</p><button class="alt" id="ipBtn" style="width:100%">Pilih file Excel presensi</button><input type="file" id="ipFile" accept=".xlsx" hidden></div>
 </section>
 
 <section id="t3" hidden>
@@ -354,6 +355,7 @@ body.printing::before,body.printing::after{display:none!important}
 <div id="dlg" class="ov" hidden><div class="card" style="max-width:360px;width:100%;margin:0"><p id="dMsg" style="margin-top:0;white-space:pre-line"></p><input id="dIn" style="margin-bottom:10px"><div class="row"><button id="dOk" class="f">OK</button><button id="dNo" class="alt f">Batal</button></div></div></div>
 <div id="ig" class="igv" hidden><div class="igbar"><div class="igtop"><span id="igMsg"></span><button id="igClose" type="button">Tutup</button></div><div class="igact"><button id="igCopy" type="button">Salin gambar</button><button id="igShare" type="button">Bagikan ke WhatsApp</button></div></div><img id="igImg" alt="Laporan keuangan bulan ini"></div>
 <div id="rp" class="ov" hidden style="align-items:flex-start"><div class="card" style="max-width:640px;width:100%;margin:0 auto"><div class="top" style="align-items:center"><h2 class="sec" id="rpT"></h2><button type="button" class="alt" id="rpX" style="flex:none">Tutup</button></div><div id="rpB"></div></div></div>
+<div id="ip" class="ov" hidden style="align-items:flex-start"><div class="card" style="max-width:540px;width:100%;margin:0 auto"><h2 class="sec">Impor presensi dari Excel</h2><div id="ipB"></div></div></div>
 <div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpPick" class="alt f" hidden>Pilih file</button><input type="file" id="cpFile" accept=".json,.txt,application/json,text/plain" hidden><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
 
 <script>
@@ -451,7 +453,7 @@ function r1(){
   return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false&&!act?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" data-sd="${s.id}" style="align-items:center;cursor:pointer"><span>${i+1}. <b>${esc(s.nama)}</b>${s.tahfiz?' <span class="tag">Tahfiz</span>':""}${s.wali||s.hp?`<br><span class="note">${esc(s.wali||"")}${s.wali&&s.hp?" · ":""}${s.hp?`<a href="https://wa.me/${waNum(s.hp)}" target="_blank" rel="noopener">${esc(s.hp)}</a>`:""}</span>`:""}</span><span class="note" style="font-size:22px">›</span></div>`).join("")}</details>`}).join("");
 }
 function r2(){
- const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
+ $("ipCard").hidden=!isAdm();const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
  $("pAll").hidden=!ok||!v.some(canS);
  $("pInfo").textContent=ok?new Date(t+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"Ngaji hanya Senin sampai Jumat. Pilih tanggal hari kerja.";
  $("pList").innerHTML=!ok?"":v.length?v.map(s=>{const p=pget(s.id,t);return `<div class="ent"><b>${esc(s.nama)}</b><div class="row" style="margin-top:4px">${ST.map(x=>`<button class="chip pb ${x}${p&&p.st===x?" on":""}" data-s="${s.id}" data-v="${x}"${canS(s)?"":" disabled"}>${x}</button>`).join("")}</div></div>`}).join(""):'<div class="empty">Belum ada santri. Daftarkan dulu di tab Pendaftaran.</div>';
@@ -1203,6 +1205,83 @@ $("rpB").addEventListener("click",async e=>{const t=e.target.closest("button");i
   try{if(DB)await DB.collection("rapor").doc(RPD.id).delete();else{S.rapor=S.rapor.filter(x=>x.id!==RPD.id);local()}}catch(x){return fail(x)}
   RPD=rpNew(c,RPD.dari,RPD.sampai);rpForm();rpMsg("Rapor dihapus.")}});
 $("rpBtn").onclick=rpOpen;
+
+/* ===== IMPOR PRESENSI DARI EXCEL ===== */
+async function xlsxCells(buf){
+ const u=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
+ let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+ if(e<0)throw new Error("bukan file xlsx");
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const F={};
+ for(let i=0;i<n;i++){const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+  F[dec.decode(u.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),z:dv.getUint32(p+20,true),o:dv.getUint32(p+42,true)};p+=46+nl+xl+cl}
+ const get=async nm=>{const f=F[nm];if(!f)return null;const nl=dv.getUint16(f.o+26,true),xl=dv.getUint16(f.o+28,true),s=f.o+30+nl+xl,d=u.subarray(s,s+f.z);
+  if(f.m===0)return dec.decode(d);
+  if(typeof DecompressionStream==="undefined")throw new Error("browser terlalu lama, gunakan Chrome terbaru");
+  return dec.decode(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())};
+ const X=t=>new DOMParser().parseFromString(t,"application/xml");
+ const ss=[];const sx=await get("xl/sharedStrings.xml");
+ if(sx)[...X(sx).getElementsByTagName("si")].forEach(si=>ss.push([...si.getElementsByTagName("t")].map(t=>t.textContent).join("")));
+ const sn=Object.keys(F).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.replace(/\D/g,""))-parseInt(b.replace(/\D/g,"")))[0];
+ if(!sn)throw new Error("lembar kerja tidak ditemukan");
+ const cells={};
+ [...X(await get(sn)).getElementsByTagName("c")].forEach(c=>{const m=/^([A-Z]+)(\d+)$/.exec(c.getAttribute("r")||"");if(!m)return;
+  let col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;col--;const r=+m[2],t=c.getAttribute("t"),ve=c.getElementsByTagName("v")[0],v=ve?ve.textContent:null;let val=null;
+  if(t==="inlineStr")val=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");
+  else if(v==null)return;else if(t==="b")val=v==="1";else if(t==="s")val=ss[+v];else if(t==="str"||t==="e")val=v;else val=parseFloat(v);
+  (cells[r]=cells[r]||{})[col]=val});
+ return cells}
+function ipAnalyze(cells){
+ const rs=Object.keys(cells).map(Number).sort((a,b)=>a-b),isD=(c,v)=>+c>=2&&typeof v==="number"&&Number.isInteger(v)&&v>=1&&v<=31;
+ let dr=0;for(const r of rs){if(Object.entries(cells[r]).filter(([c,v])=>isD(c,v)).length>=5){dr=r;break}}
+ if(!dr)return null;
+ const days=Object.entries(cells[dr]).filter(([c,v])=>isD(c,v)).map(([c,v])=>({c:+c,d:v}));
+ let hdr=null;for(const r of rs){if(r>=dr)break;for(const v of Object.values(cells[r]))if(typeof v==="number"&&v>40000&&v<80000){const d=new Date(Math.round((v-25569)*86400000));hdr=d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1);break}if(hdr)break}
+ const people=[];for(const r of rs){if(r<=dr)continue;const nm=cells[r][1];if(typeof nm!=="string"||!nm.trim())continue;people.push({nama:nm.trim(),v:days.map(x=>cells[r][x.c])})}
+ return {days,hdr,people}}
+const ipWD=(ym,d)=>{const [y,m]=ym.split("-").map(Number),t=new Date(y,m-1,d);return t.getMonth()===m-1&&t.getDay()>=1&&t.getDay()<=5};
+function ipGuess(an){const base=an.hdr||BL,c=new Set([ymAdd(base,-2),ymAdd(base,-1),base,ymAdd(base,1),ymAdd(base,2),BL,ymAdd(BL,-1)]);let best=base,bs=-1;
+ [...c].sort().forEach(m=>{const s=an.days.filter(x=>ipWD(m,x.d)).length+(m===base?.5:0);if(s>bs){bs=s;best=m}});return best}
+const ipN=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+function ipPlan(an,ym){
+ const sn=S.santri.map(s=>({s,n:ipN(s.nama)})),recs=[],un=[],fz=[],cnt={Hadir:0,Izin:0,Sakit:0,Alpa:0};let exist=0;
+ const skipDays=an.days.filter(x=>!ipWD(ym,x.d)).map(x=>x.d);
+ const act=an.days.map((x,i)=>an.people.some(p=>p.v[i]===true||(typeof p.v[i]==="string"&&p.v[i].trim()!=="")));
+ const libur=an.days.filter((x,i)=>!act[i]&&ipWD(ym,x.d)).map(x=>x.d);
+ for(const p of an.people){
+  const n=ipN(p.nama);let m=sn.filter(x=>x.n===n);
+  if(!m.length){const tk=n.split(" ");m=sn.filter(x=>{const t2=x.n.split(" ");const [a,b]=tk.length<=t2.length?[tk,t2]:[t2,tk];return a.every(w=>b.includes(w))});if(m.length===1)fz.push([p.nama,m[0].s.nama])}
+  if(m.length!==1){un.push(p.nama+(m.length>1?" (nama ganda di aplikasi)":""));continue}
+  const s=m[0].s;let any=false;
+  p.v.forEach((v,i)=>{const d=an.days[i].d;if(!ipWD(ym,d))return;let st=null;
+   if(v===true)st="Hadir";else if(v===false){if(act[i])st="Alpa"}
+   else if(typeof v==="string"){const u=v.trim().toUpperCase();st={HADIR:"Hadir",H:"Hadir",IZIN:"Izin",I:"Izin",SAKIT:"Sakit",S:"Sakit",ALPA:"Alpa",ALPHA:"Alpa",A:"Alpa"}[u]||null}
+   if(!st)return;const tgl=ym+"-"+pad(d),ex=!!pget(s.id,tgl);
+   if(ex)exist++;else{recs.push({sid:s.id,tgl,st});cnt[st]++}any=true});
+ }
+ return {recs,un,fz,cnt,exist,skipDays,libur}}
+let IPA=null,IPM="";
+function ipRender(){const pl=ipPlan(IPA,IPM),tot=pl.recs.length;
+ $("ipB").innerHTML=`<div class="row" style="margin-bottom:10px;align-items:end"><div class="f" style="flex:1 1 150px"><label>Bulan data</label><input type="month" id="ipM" value="${IPM}"></div></div>
+ <div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px;line-height:1.55">
+ <b>${IPA.people.length} nama</b> di file, <b>${IPA.people.length-pl.un.length}</b> cocok dengan santri di aplikasi.<br>
+ Akan ditambahkan: <b>${tot}</b> catatan (Hadir ${pl.cnt.Hadir}, Izin ${pl.cnt.Izin}, Sakit ${pl.cnt.Sakit}, Alpa ${pl.cnt.Alpa}).<br>
+ ${pl.exist?`Sudah ada di aplikasi (tidak ditimpa): ${pl.exist}.<br>`:""}
+ ${pl.libur.length?`Tanggal ${pl.libur.join(", ")}: tidak ada yang hadir sama sekali, dianggap tidak ada kelas (tidak dicatat).<br>`:""}
+ ${pl.skipDays.length?`<span style="color:var(--danger)">Tanggal ${pl.skipDays.join(", ")} bukan hari Senin-Jumat di bulan ini, dilewati.</span><br>`:""}
+ ${pl.fz.length?`Dicocokkan sebagian: ${pl.fz.map(x=>esc(x[0])+" → "+esc(x[1])).join("; ")}.<br>`:""}
+ ${pl.un.length?`<span style="color:var(--danger)">Tidak ada di aplikasi (dilewati): ${pl.un.map(esc).join("; ")}.</span>`:""}</div>
+ <p class="note" style="margin:10px 0">Pastikan bulannya benar sebelum mengimpor. Pada hari yang ada santri hadir, yang FALSE dicatat Alpa. Hari tanpa satu pun yang hadir dianggap libur.</p>
+ <div class="row"><button type="button" class="f" id="ipGo"${tot?"":" disabled"}>Impor ${tot} catatan</button><button type="button" class="alt f" id="ipNo">Batal</button></div>`;
+ $("ipM").onchange=e=>{IPM=e.target.value||IPM;ipRender()};$("ipNo").onclick=()=>{$("ip").hidden=true};
+ $("ipGo").onclick=async()=>{const b=$("ipGo");b.disabled=true;b.textContent="Mengimpor...";
+  try{if(DB){for(let i=0;i<pl.recs.length;i+=400){const bt=DB.batch();pl.recs.slice(i,i+400).forEach(r=>bt.set(DB.collection("presensi").doc(r.tgl+"_"+r.sid),{sid:r.sid,tgl:r.tgl,st:r.st}));await bt.commit()}}
+   else{pl.recs.forEach(r=>S.pres.push({id:r.tgl+"_"+r.sid,sid:r.sid,tgl:r.tgl,st:r.st}));local();render()}
+   $("ip").hidden=true;ask("Selesai. "+tot+" catatan presensi ditambahkan untuk "+bulanTxt(IPM)+".",{cancel:false})}catch(e){$("ip").hidden=true;fail(e)}}}
+$("ipBtn").onclick=()=>$("ipFile").click();
+$("ipFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{const an=ipAnalyze(await xlsxCells(await f.arrayBuffer()));
+  if(!an||!an.people.length)return ask("Format file tidak dikenali. Pastikan ada baris tanggal (1, 2, 3, ...) dan kolom nama di kolom B.",{cancel:false});
+  IPA=an;IPM=ipGuess(an);ipRender();$("ip").hidden=false}catch(x){ask("Gagal membaca file: "+((x&&x.message)||x),{cancel:false})}};
 
 </script>
 <script>
