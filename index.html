@@ -309,7 +309,7 @@ body.printing #prn{display:block!important}
 <div class="card" id="qCard" hidden><h2 class="sec" id="qTitle"></h2><div style="overflow-x:auto"><table><thead><tr><th>Nama</th><th>Posisi</th><th>Setoran</th></tr></thead><tbody id="qRk"></tbody></table></div>
 <p class="note" style="margin:8px 0 0">⚠ = belum memenuhi setoran minimal 2x seminggu</p></div>
 <div class="card" id="tCard" hidden><h2 class="sec" id="tTitle"></h2><div style="overflow-x:auto"><table><thead><tr><th>Nama</th><th>Posisi</th><th>Setoran</th><th>Nilai</th></tr></thead><tbody id="tRk"></tbody></table></div><p class="note" style="margin:8px 0 0">⚠ = rata-rata nilai di bawah 85</p></div>
-<div class="card" id="xCard" hidden><h2 class="sec">Unduh rekap presensi &amp; nilai</h2><p class="note" style="margin:0 0 8px">Satu laporan gabungan presensi dan nilai per kelas, lengkap dengan kop TPQ dan kolom tanda tangan. Pilih bulan dan kelas dulu.</p><div class="row" style="margin-bottom:10px"><input type="month" id="xBulan" aria-label="Bulan laporan" style="width:auto"><select id="xKelas" aria-label="Kelas laporan" style="width:auto;flex:1;min-width:140px"></select></div><div class="row"><button class="alt f" id="xXls">Unduh Excel</button><button class="alt f" id="xPdf">Cetak / PDF</button></div></div>
+<div class="card" id="xCard" hidden><h2 class="sec">Unduh rekap presensi &amp; nilai</h2><p class="note" style="margin:0 0 8px">Satu laporan gabungan presensi dan nilai per kelas, lengkap dengan kop TPQ dan kolom tanda tangan. Pilih bulan dan kelas dulu.</p><div class="row" style="margin-bottom:10px"><input type="month" id="xBulan" aria-label="Bulan laporan" style="width:auto"></div><label style="margin-bottom:6px">Pilih kelas yang direkap</label><div id="xKelas" role="group" aria-label="Pilih kelas yang direkap" style="border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 12px;margin-bottom:10px;max-height:220px;overflow:auto"></div><div class="row"><button class="alt f" id="xXls">Unduh Excel</button><button class="alt f" id="xPdf">Cetak / PDF</button></div></div>
 </section>
 <div id="net" class="net" role="status" hidden></div>
 <div class="ftr"><div class="orn" aria-hidden="true"><i></i><i></i><i></i></div>Na Bi Sa · Rekap Santri TPQ</div>
@@ -970,29 +970,40 @@ const tglL=()=>new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long"
 var XB;XB=today().slice(0,7);
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function xKelasList(ym){const o=new Set();S.santri.forEach(s=>kelasBulan(s,ym).forEach(k=>{if(canK(k)&&!hid(k))o.add(k)}));return [...o].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}))}
+var XSEL=null;
+function xPilih(){return [...$("xKelas").querySelectorAll("[data-xk]:checked")].map(i=>i.value)}
 function xFill(){const sel=$("xKelas");if(!sel||!XB)return;
  const show=isAdm()||S.santri.some(canS);$("xCard").hidden=!show;if(!show)return;
  if($("xBulan").value!==XB)$("xBulan").value=XB;
  const L=xKelasList(XB),key=L.join("|");
- if(sel.dataset.k!==key){const pv=sel.value;sel.dataset.k=key;
-  sel.innerHTML=(L.length>1?'<option value="">Semua kelas</option>':"")+L.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("");
-  if(L.includes(pv)||(pv===""&&L.length>1))sel.value=pv}}
+ if(sel.dataset.k!==key){
+  const prev=XSEL?XSEL.filter(k=>L.includes(k)):[];sel.dataset.k=key;
+  const pick=prev.length?prev:L;XSEL=[...pick];
+  sel.innerHTML=(L.length>1?'<label class="ck" style="padding:6px 0;border-bottom:1px solid var(--line);margin-bottom:4px"><input type="checkbox" id="xAll"> <b>Pilih semua kelas</b></label>':"")+
+   L.map(k=>`<label class="ck" style="padding:6px 0"><input type="checkbox" data-xk value="${esc(k)}" ${pick.includes(k)?"checked":""}> ${esc(k)}</label>`).join("")||'<p class="note" style="margin:0">Belum ada kelas.</p>';
+  const all=$("xAll"),sync=()=>{const c=sel.querySelectorAll("[data-xk]"),n=sel.querySelectorAll("[data-xk]:checked").length;XSEL=xPilih();if(all){all.checked=n===c.length;all.indeterminate=n>0&&n<c.length}};
+  sel.querySelectorAll("[data-xk]").forEach(i=>i.onchange=sync);
+  if(all)all.onchange=()=>{sel.querySelectorAll("[data-xk]").forEach(i=>i.checked=all.checked);sync()};
+  sync()}}
+function xHalPerlu(m){const g={};
+ m.forEach(x=>{if(!x.hal||x.nilai===""||x.nilai==null||!(+x.nilai<=80))return;
+  const a=+x.hal,b=+(x.hal2||x.hal);if(!a)return;const e=b>=a&&b-a<700?b:a;
+  (g[x.jilid]=g[x.jilid]||new Set());for(let p=a;p<=e;p++)g[x.jilid].add(p)});
+ const t=Object.keys(g).sort((p,q)=>jo(p)-jo(q)).map(j=>j+" halaman "+[...g[j]].sort((p,q)=>p-q).join(", "));
+ return t.length?t.join("; "):"-"}
 function xDataP(ym,KS){
- const ks=KS?[KS]:xKelasList(ym),bl=bulanTxt(ym),rows=[],sum=[0,0,0,0];let jm=0,no=0;
+ const all=xKelasList(ym),ks=(KS&&KS.length?all.filter(k=>KS.includes(k)):all),bl=bulanTxt(ym),rows=[];let no=0;
  for(const K of ks){if(!canK(K))continue;
   const L=S.santri.filter(s=>kelasBulan(s,ym).has(K)).sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
   for(const s of L){
    const c=ST.map(x=>S.pres.filter(p=>p.sid===s.id&&p.tgl.startsWith(ym)&&p.st===x&&kelasPada(s,p.tgl)===K).length);
    const tot=c[0]+c[1]+c[2]+c[3],m=s.entri.filter(x=>x.tgl.startsWith(ym)&&kelasPada(s,x.tgl)===K);
-   c.forEach((v,j)=>sum[j]+=v);jm+=m.length;
-   rows.push({k:"",c:[++no,K,s.nama,...c,tot?Math.round(c[0]/tot*100)+"%":"-",m.length,avg(m),pos(s.entri)]})}}
+   rows.push({k:"",c:[++no,K,s.nama,...c,tot?Math.round(c[0]/tot*100)+"%":"-",m.length,avg(m),pos(s.entri),xHalPerlu(m)]})}}
  if(!rows.length)return [];
- const st=sum[0]+sum[1]+sum[2]+sum[3];
- rows.push({k:"xt",c:["","","JUMLAH",...sum,st?Math.round(sum[0]/st*100)+"%":"-",jm,null,null]});
- const one=ks.length===1;
- return [{land:true,sign:one?"Ustaz/Ustazah Kelas "+ks[0]:"Ustaz/Ustazah",sheets:[{name:"Presensi & Nilai",judul:"REKAP PRESENSI & NILAI SANTRI",sub:(one?"Kelas "+ks[0]:"Semua kelas")+" · "+bl,
-  head:["No","Kelas","Nama Santri","Hadir","Izin","Sakit","Alpa","% Hadir","Jumlah Setoran","Rata-rata Nilai","Posisi Terakhir"],
-  cw:[5,14,28,8,8,8,8,10,12,14,22],fmt:["n","c","t","n","n","n","n","c","n","d","t"],rows}]}]}
+ const one=ks.length===1,semua=ks.length===all.length&&ks.length>1;
+ return [{land:true,sign:one?"Ustaz/Ustazah Kelas "+ks[0]:"Ustaz/Ustazah",sheets:[{name:"Presensi & Nilai",judul:"REKAP PRESENSI & NILAI SANTRI",sub:(semua?"Semua kelas":"Kelas "+ks.join(", "))+" · "+bl,
+  head:["No","Kelas","Nama Santri","Hadir","Izin","Sakit","Alpa","% Hadir","Jumlah Setoran","Rata-rata Nilai","Posisi Terakhir","Halaman yang Perlu Dipelajari"],
+  cw:[5,14,28,8,8,8,8,10,12,14,22,40],fmt:["n","c","t","n","n","n","n","c","n","d","t","t"],rows}]}]}
 function kRaw(ak){const op=kOpen(KB,ak),L=S.keu.filter(x=>x.akun===ak&&x.tgl.slice(0,7)===KB).sort((a,b)=>a.tgl.localeCompare(b.tgl)||String(a.id).localeCompare(String(b.id)));
  let run=op;return L.map(x=>{const m=x.jenis==="masuk"?+x.jumlah:0,k=x.jenis==="keluar"?+x.jumlah:0;run+=m-k;return {k:"",c:[tglS(x.tgl),x.ket||"",m||null,k||null,run]}})}
 function xDataK(){
@@ -1096,12 +1107,14 @@ async function xPrint(doc){
  addEventListener("afterprint",done);
  setTimeout(()=>{try{window.print()}catch(e){done();ask("Perangkat ini tidak bisa mencetak. Gunakan Chrome.",{cancel:false})}},60)}
 function xDl(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
-const xDocP=()=>{const KS=$("xKelas").value,pages=xDataP(XB,KS);return pages.length?{pages,file:"rekap-presensi-nilai-"+XB+(KS?"-"+slug(KS):"")}:null};
+const xDocP=()=>{const KS=xPilih(),L=xKelasList(XB);if(!KS.length){ask("Pilih minimal satu kelas yang direkap.",{cancel:false});return null}
+ const pages=xDataP(XB,KS),semua=KS.length===L.length;
+ return pages.length?{pages,file:"rekap-presensi-nilai-"+XB+(semua?"":"-"+KS.map(slug).join("-"))}:undefined};
 const xNo=()=>ask("Tidak ada data untuk bulan dan kelas ini.",{cancel:false});
 const xErr=e=>ask("Gagal membuat file: "+((e&&e.message)||e),{cancel:false});
 $("xBulan").onchange=e=>{XB=e.target.value||XB;xFill()};
-$("xXls").onclick=()=>{const d=xDocP();if(!d)return xNo();try{xDl(xlsx(d),d.file+".xlsx")}catch(e){xErr(e)}};
-$("xPdf").onclick=()=>{const d=xDocP();if(!d)return xNo();xPrint(d).catch(xErr)};
+$("xXls").onclick=()=>{const d=xDocP();if(d===null)return;if(!d)return xNo();try{xDl(xlsx(d),d.file+".xlsx")}catch(e){xErr(e)}};
+$("xPdf").onclick=()=>{const d=xDocP();if(d===null)return;if(!d)return xNo();xPrint(d).catch(xErr)};
 $("kXls").onclick=()=>{if(!canFv())return;try{const d=xDataK();xDl(xlsx(d),d.file+".xlsx")}catch(e){xErr(e)}};
 $("kPdf").onclick=()=>{if(!canFv())return;xPrint(xDataK()).catch(xErr)};
 
