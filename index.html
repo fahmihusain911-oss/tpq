@@ -1080,7 +1080,7 @@ $("kXls").onclick=()=>{if(!canFv())return;try{const d=xDataK();xDl(xlsx(d),d.fil
 $("kPdf").onclick=()=>{if(!canFv())return;xPrint(xDataK()).catch(xErr)};
 
 /* ===== RAPOR SANTRI ===== */
-const RPDEF={hafal:["Doa-doa harian","Bacaan sholat","Hafalan surat pendek","Menulis huruf Arab"],sikap:["Kedisiplinan","Adab dan akhlak","Kerapian","Tanggung jawab"],mun:["Kelancaran bacaan","Tajwid","Makhraj","Fashohah"]};
+const RPDEF={hafal:["Doa-doa harian","Bacaan sholat","Hafalan surat pendek","Menulis huruf Arab"],sikap:["Kedisiplinan","Adab dan akhlak","Kerapian","Tanggung jawab"],mun:["Fashohah","Tajwid","GM (Ghorib dan Musykilat)","SL (Suara dan Lagu)"]};
 const RPT={hafal:"Hafalan dan praktik",sikap:"Sikap dan akhlak",mun:"Nilai munaqosyah"};
 let RPD=null;
 const lastDay=ym=>{const [y,m]=ym.split("-").map(Number);return ym+"-"+pad(new Date(y,m,0).getDate())};
@@ -1090,10 +1090,18 @@ const tgP=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",mo
 const tgM=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"";
 const predik=v=>typeof v!=="number"?"":v>=90?"Sangat Baik":v>=80?"Baik":v>=70?"Cukup":"Perlu Bimbingan";
 function rpWalas(c){const k=kl(c);const u=rawU.find(x=>x.role!=="pengganti"&&x.role!=="admin"&&(x.kelas||[]).includes(k))||rawU.find(x=>x.id===MYMAIL&&x.role!=="admin");return u&&u.lengkap?((u.sebut?u.sebut+" ":"")+u.lengkap):""}
+const rpKepala=()=>{try{return localStorage.getItem("nabisa-kepala")||""}catch(e){return""}};
+const mnum=v=>{const t=String(v==null?"":v).trim().replace(",",".");return t===""||isNaN(+t)?null:+t};
+const r2d=x=>Math.round(x*100)/100;
+function munEval(r){const rows=(r.mun||[]).filter(x=>String(x.n).trim()).map(x=>{const v=mnum(x.v),mn=mnum(x.min),mx=mnum(x.max);return {n:x.n,vs:String(x.v==null?"":x.v).trim(),v,mn,mx,st:v!=null&&mn!=null?(v>=mn?"Lulus":"Belum Lulus"):""}});
+ const sc=rows.filter(x=>x.v!=null),ms=sc.filter(x=>x.mn!=null);
+ const all=ms.length?(ms.every(x=>x.st==="Lulus")?"Lulus":"Belum Lulus"):"";
+ return {rows,n:sc.length,all,sum:r2d(sc.reduce((a,x)=>a+x.v,0)),smn:sc.length&&sc.every(x=>x.mn!=null)?r2d(sc.reduce((a,x)=>a+x.mn,0)):null,smx:sc.length&&sc.every(x=>x.mx!=null)?r2d(sc.reduce((a,x)=>a+x.mx,0)):null}}
+const stH=s=>s==="Lulus"?'<span class="ok">Lulus</span>':s?'<span class="no">Belum Lulus</span>':"-";
 function rpNew(c,dari,sampai){const id=rpId(c.id,dari,sampai),old=S.rapor.find(x=>x.id===id);
  if(old)return JSON.parse(JSON.stringify(old));
  const mk=g=>RPDEF[g].map(n=>({n,v:""}));
- return {id,sid:c.id,dari,sampai,ta:"",hafal:mk("hafal"),sikap:mk("sikap"),mun:mk("mun"),hasil:"",jilidBaru:"",tglMun:"",cat:"",walas:rpWalas(c),kepala:"",tgl:today()}}
+ return {id,sid:c.id,dari,sampai,ta:"",hafal:mk("hafal"),sikap:mk("sikap"),mun:RPDEF.mun.map(n=>({n,v:"",min:"",max:""})),hasil:"",jilidBaru:"",jilidUji:"",munaqisy:"",ketMun:"",tglMun:"",cat:"",walas:rpWalas(c),kepala:rpKepala(),tgl:today()}}
 function rpAuto(c,dari,sampai){
  const E=c.entri.filter(x=>x.tgl>=dari&&x.tgl<=sampai);
  const ps=ST.map(v=>S.pres.filter(p=>p.sid===c.id&&p.tgl>=dari&&p.tgl<=sampai&&p.st===v).length),tot=ps[0]+ps[1]+ps[2]+ps[3];
@@ -1109,9 +1117,9 @@ const RPCSS=`.rpd{box-sizing:border-box;color:#16203a;font-family:Arial,Helvetic
 .rpd .rk b{display:block;font-size:19px;letter-spacing:1px;color:#1a2e5a}
 .rpd .rk i{display:block;font-style:normal;font-weight:700;font-size:14px;color:#1a2e5a;margin:2px 0}
 .rpd .rk span{font-weight:700;color:#8a6420;font-size:11.5px}
-.rpd .rh{font-weight:700;font-size:13px;color:#1a2e5a;margin:9px 0 4px}
+.rpd .rh{font-weight:700;font-size:13px;color:#1a2e5a;margin:7px 0 3px}
 .rpd table.rt{width:100%;border-collapse:collapse}
-.rpd table.rt td,.rpd table.rt th{border:1px solid #cfd3dc;padding:3px 7px;text-align:left;vertical-align:top;font-size:12px;text-transform:none;letter-spacing:0}
+.rpd table.rt td,.rpd table.rt th{border:1px solid #cfd3dc;padding:2px 7px;text-align:left;vertical-align:top;font-size:11.5px;text-transform:none;letter-spacing:0}
 .rpd table.rt th{background:#eef1f8;color:#1a2e5a;width:34%;font-weight:700}
 .rpd table.rt.c th{width:auto;text-align:center;background:#1a2e5a;color:#fff}
 .rpd table.rt.c td{text-align:center;font-weight:700}
@@ -1120,8 +1128,8 @@ const RPCSS=`.rpd{box-sizing:border-box;color:#16203a;font-family:Arial,Helvetic
 .rpd .ok{background:#dff3ea;color:#0b5a47;font-weight:700}.rpd .no{background:#fdecec;color:#a02020;font-weight:700}
 .rpd .cat{border:1px solid #cfd3dc;padding:7px 9px;min-height:44px;white-space:pre-wrap}
 .rpd .rsg{display:flex;justify-content:space-between;margin-top:18px;text-align:center}
-.rpd .rsg div{width:31%}.rpd .rsg p{margin:2px 0}.rpd .rsg i{display:block;height:44px}
-.rpd .rtg{text-align:right;margin-top:10px}.rpd .rsg{page-break-inside:avoid}`;
+.rpd .rsg div{width:31%}.rpd .rsg p{margin:2px 0}.rpd .rsg i{display:block;height:36px}
+.rpd .rtg{text-align:right;margin-top:10px}.rpd table.rt.m th{width:auto;text-align:center}.rpd table.rt.m td{text-align:center}.rpd table.rt.m td:first-child{text-align:left}.rpd .rfin{page-break-inside:avoid;break-inside:avoid}`;
 function rpHTML(c,r){
  const A=rpAuto(c,r.dari,r.sampai),kls=kelasPada(c,r.sampai),dash=v=>v===""||v==null?"-":esc(v);
  const kv=rows=>`<table class="rt">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join("")}</table>`;
@@ -1129,23 +1137,28 @@ function rpHTML(c,r){
  const grp=g=>{const a=(r[g]||[]).filter(x=>String(x.n).trim());return a.length?H(RPT[g])+kv(a.map(x=>[x.n,dash(String(x.v).trim())])):""};
  const nl=A.avg==="-"?"-":esc(fmtN(A.avg))+(predik(A.avg)?" ("+predik(A.avg)+")":"");
  let h=`<div class="rpd"><style>${RPCSS}</style><div class="rk"><img src="${LOGO}" alt=""/><div class="rt1"><b>${TPQN}</b><i>LAPORAN HASIL BELAJAR SANTRI</i><span>${r.ta?"Tahun ajaran "+esc(r.ta)+" · ":""}Periode ${esc(tgP(r.dari))} – ${esc(tgP(r.sampai))}</span></div></div>`;
- h+=`<table class="rt id"><tr><th>Nama santri</th><td>: ${esc(c.lengkap||c.nama)}</td></tr><tr><th>Kelas</th><td>: ${esc(kls)}</td></tr><tr><th>Wali santri</th><td>: ${dash(c.wali||"")}</td></tr></table>`;
+ h+=`<table class="rt id"><tr><th>Nama santri</th><td>: ${esc(c.lengkap||c.nama)}</td></tr><tr><th>Kelas</th><td>: ${esc(kls)}</td></tr></table>`;
  h+=H("Kehadiran")+`<table class="rt c"><tr><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>Jumlah hari</th><th>% Kehadiran</th></tr><tr>${A.ps.map(v=>`<td>${v}</td>`).join("")}<td>${A.tot}</td><td>${A.pct==null?"-":A.pct+"%"}</td></tr></table>`;
- const bc=[["Posisi awal periode",esc(A.awal)],["Posisi akhir periode",esc(A.akhir)],["Jumlah setoran",A.n],["Rata-rata nilai",nl],["Halaman yang perlu diulang",A.ulang.length?esc(A.ulang.join("; ")):"-"]];
- if(A.tf)bc.push(["Tahfiz - posisi akhir",esc(A.tf.pos)],["Tahfiz - jumlah setoran",A.tf.n],["Tahfiz - rata-rata nilai",A.tf.avg==="-"?"-":esc(fmtN(A.tf.avg))]);
+ const bc=[["Posisi akhir periode",esc(A.akhir)],["Rata-rata nilai",nl],["Halaman yang perlu diulang",A.ulang.length?esc(A.ulang.join("; ")):"-"]];
+ if(A.tf)bc.push(["Tahfiz - posisi akhir",esc(A.tf.pos)],["Tahfiz - rata-rata nilai",A.tf.avg==="-"?"-":esc(fmtN(A.tf.avg))]);
  h+=H("Capaian bacaan")+kv(bc)+grp("hafal")+grp("sikap");
- const mun=(r.mun||[]).filter(x=>String(x.n).trim()),hs=r.hasil==="naik"?`<span class="ok">NAIK JILID${r.jilidBaru?" - "+esc(r.jilidBaru):""}</span>`:r.hasil==="tidak"?`<span class="no">TIDAK NAIK JILID (mengulang${r.jilidBaru?" "+esc(r.jilidBaru):""})</span>`:"-";
- if(mun.length||r.hasil||r.tglMun)h+=H("Munaqosyah kenaikan jilid")+kv([...(r.tglMun?[["Tanggal tes",esc(tgP(r.tglMun))]]:[]),...mun.map(x=>[x.n,dash(String(x.v).trim())]),["Hasil",hs]]);
+ const me=munEval(r),hs=r.hasil==="naik"?`<span class="ok">NAIK JILID${r.jilidBaru?" - "+esc(r.jilidBaru):""}</span>`:r.hasil==="tidak"?`<span class="no">TIDAK NAIK JILID (mengulang${r.jilidBaru?" "+esc(r.jilidBaru):""})</span>`:"-";
+ if(me.rows.length||r.hasil||r.tglMun||r.jilidUji||r.munaqisy||r.ketMun){h+=H("Munaqosyah kenaikan jilid");
+  if(me.rows.length)h+=`<table class="rt m"><tr><th>Aspek</th><th>Nilai</th><th>Batas lulus (min)</th><th>Nilai maks</th><th>Status</th></tr>`+me.rows.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.vs?esc(x.vs):"-"}</td><td>${x.mn==null?"-":esc(fmtN(x.mn))}</td><td>${x.mx==null?"-":esc(fmtN(x.mx))}</td><td>${stH(x.st)}</td></tr>`).join("")+(me.n>1?`<tr><td><b>Jumlah</b></td><td><b>${esc(fmtN(me.sum))}</b></td><td>${me.smn==null?"-":esc(fmtN(me.smn))}</td><td>${me.smx==null?"-":esc(fmtN(me.smx))}</td><td>${stH(me.all)}</td></tr>`:"")+`</table><div style="height:5px"></div>`;
+  h+=kv([...(r.tglMun?[["Tanggal tes",esc(tgP(r.tglMun))]]:[]),...(r.jilidUji?[["Jilid yang diuji",esc(r.jilidUji)]]:[]),...(r.munaqisy?[["Munaqisy (penguji)",esc(r.munaqisy)]]:[]),...(r.ketMun?[["Keterangan",esc(r.ketMun)]]:[]),["Hasil",hs]])}
  h+=H("Catatan ustaz/ustazah")+`<div class="cat">${r.cat?esc(r.cat):"-"}</div>`;
- h+=`<div class="rtg">${esc(tgP(r.tgl))}</div><div class="rsg"><div><p>Orang tua/wali santri</p><i></i><p>( ............................ )</p></div><div><p>Ustaz/Ustazah Kelas</p><i></i><p>${r.walas?"<b>"+esc(r.walas)+"</b>":"( ............................ )"}</p></div><div><p>Kepala TPQ</p><i></i><p>${r.kepala?"<b>"+esc(r.kepala)+"</b>":"( ............................ )"}</p></div></div></div>`;
+ h+=`<div class="rfin"><div class="rtg">${esc(tgP(r.tgl))}</div><div class="rsg"><div><p>Orang tua/wali santri</p><i></i><p>( ............................ )</p></div><div><p>Ustaz/Ustazah Kelas</p><i></i><p>${r.walas?"<b>"+esc(r.walas)+"</b>":"( ............................ )"}</p></div><div><p>Kepala TPQ</p><i></i><p>${r.kepala?"<b>"+esc(r.kepala)+"</b>":"( ............................ )"}</p></div></div></div></div>`;
  return h}
 function rpText(c,r){const A=rpAuto(c,r.dari,r.sampai);
  const T=["*RAPOR SANTRI - "+TPQN+"*",(c.lengkap||c.nama)+" ("+kelasPada(c,r.sampai)+")","Periode: "+tgP(r.dari)+" - "+tgP(r.sampai)+(r.ta?" ("+r.ta+")":""),"",
   "*Kehadiran*: "+ST.map((v,i)=>v+" "+A.ps[i]).join(", ")+(A.pct==null?"":" ("+A.pct+"%)"),
-  "*Capaian bacaan*: "+A.awal+" → "+A.akhir,"Jumlah setoran: "+A.n+", rata-rata nilai: "+(A.avg==="-"?"-":fmtN(A.avg)+(predik(A.avg)?" ("+predik(A.avg)+")":""))];
+  "*Capaian bacaan*: posisi akhir "+A.akhir,"Rata-rata nilai: "+(A.avg==="-"?"-":fmtN(A.avg)+(predik(A.avg)?" ("+predik(A.avg)+")":""))];
  if(A.ulang.length)T.push("Perlu diulang: "+A.ulang.join("; "));
  const gt=g=>{const a=(r[g]||[]).filter(x=>String(x.n).trim()&&String(x.v).trim());if(a.length)T.push("","*"+RPT[g]+"*",...a.map(x=>"- "+x.n+": "+x.v))};
- gt("hafal");gt("sikap");gt("mun");
+ gt("hafal");gt("sikap");
+ const me=munEval(r),ms=me.rows.filter(x=>x.vs);
+ if(ms.length){T.push("","*Nilai munaqosyah"+(r.jilidUji?" "+r.jilidUji:"")+"*",...ms.map(x=>"- "+x.n+": "+x.vs+(x.mn!=null||x.mx!=null?" (min lulus "+(x.mn==null?"-":fmtN(x.mn))+", maks "+(x.mx==null?"-":fmtN(x.mx))+")":"")+(x.st?" - "+x.st:"")));if(me.all)T.push("Status: "+me.all)}
+ if(r.ketMun)T.push("Keterangan munaqosyah: "+r.ketMun);
  if(r.hasil)T.push("","*Munaqosyah*: "+(r.hasil==="naik"?"NAIK JILID":"TIDAK NAIK JILID")+(r.jilidBaru?" - "+r.jilidBaru:""));
  if(r.cat)T.push("","Catatan: "+r.cat);
  T.push("","Rapor lengkap dapat diambil di TPQ. Terima kasih atas dukungan Ayah/Bunda. Jazakumullah khairan.");return T.join("\n")}
@@ -1163,15 +1176,17 @@ async function prnGo(h,file){let el=$("prn");if(!el){el=document.createElement("
  const done=()=>{document.body.classList.remove("printing");document.title=t0;el.innerHTML="";removeEventListener("afterprint",done)};
  addEventListener("afterprint",done);
  setTimeout(()=>{try{window.print()}catch(e){done();ask("Perangkat ini tidak bisa mencetak. Gunakan Chrome.",{cancel:false})}},60)}
+const munLine=r=>{const e=munEval(r);return e.all?"Hasil perhitungan: <b>"+e.all+"</b> (jumlah nilai "+fmtN(e.sum)+")":"Isi nilai dan batas lulus untuk melihat hasil perhitungan."};
 function rpForm(){const c=cur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
  const saved=S.rapor.filter(x=>x.sid===c.id).sort((a,b)=>b.dari.localeCompare(a.dari)),has=saved.some(x=>x.id===r.id);
+ const grpM=()=>`<div class="rh2">${RPT.mun}</div><p class="note" style="margin:0 0 6px">Isi nilai, batas lulus (min), dan nilai maksimal tiap aspek, misalnya 16 dan 20. Nilai di bawah min berarti belum lulus.</p>`+r.mun.map((x,i)=>`<div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><input data-g="mun" data-i="${i}" data-k="n" value="${esc(x.n)}" placeholder="Aspek" style="flex:1 1 100%"><input data-g="mun" data-i="${i}" data-k="v" value="${esc(x.v)}" placeholder="Nilai" inputmode="decimal" style="flex:1 1 70px;min-width:0"><input data-g="mun" data-i="${i}" data-k="min" value="${esc(x.min||"")}" placeholder="Min lulus" inputmode="decimal" style="flex:1 1 70px;min-width:0"><input data-g="mun" data-i="${i}" data-k="max" value="${esc(x.max||"")}" placeholder="Maks" inputmode="decimal" style="flex:1 1 70px;min-width:0"><button type="button" class="alt" data-del="mun:${i}" style="flex:none;padding:8px 13px" aria-label="Hapus baris">×</button></div>`).join("")+`<button type="button" class="alt" data-add="mun" style="width:100%;margin-bottom:4px">+ Tambah aspek</button><p class="note" id="rpMs" style="margin:6px 0 0">${munLine(r)}</p>`;
  const grp=g=>`<div class="rh2">${RPT[g]}</div>`+r[g].map((x,i)=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input data-g="${g}" data-i="${i}" data-k="n" value="${esc(x.n)}" placeholder="Aspek" style="flex:2;min-width:0"><input data-g="${g}" data-i="${i}" data-k="v" value="${esc(x.v)}" placeholder="Nilai / predikat" style="flex:1;min-width:0"><button type="button" class="alt" data-del="${g}:${i}" style="flex:none;padding:8px 13px" aria-label="Hapus baris">×</button></div>`).join("")+`<button type="button" class="alt" data-add="${g}" style="width:100%;margin-bottom:4px">+ Tambah baris</button>`;
  const f=(k,l,t,ph)=>`<div style="margin-top:8px"><label>${l}</label><input data-f="${k}" type="${t||"text"}" value="${esc(r[k]||"")}"${ph?` placeholder="${ph}"`:""}></div>`;
  $("rpB").innerHTML=(saved.length?`<label>Rapor tersimpan</label><div class="row" style="margin-bottom:8px">${saved.map(x=>`<button type="button" class="chip${x.id===r.id?" on":""}" data-open="${esc(x.id)}">${esc(tgM(x.dari))} - ${esc(tgM(x.sampai))}</button>`).join("")}</div>`:"")+
  `<div class="row"><div class="f" style="flex:1 1 150px"><label>Dari tanggal</label><input type="date" data-p="dari" value="${r.dari}"></div><div class="f" style="flex:1 1 150px"><label>Sampai tanggal</label><input type="date" data-p="sampai" value="${r.sampai}"></div></div>`+
  f("ta","Tahun ajaran / semester","text","mis. 2026/2027 Semester 1")+
- `<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px;line-height:1.5"><b>Terisi otomatis dari rekap</b><br>Kehadiran: ${ST.map((v,i)=>v+" "+A.ps[i]).join(", ")}${A.pct==null?"":" ("+A.pct+"%)"}<br>Posisi: ${esc(A.awal)} → ${esc(A.akhir)}<br>Setoran: ${A.n} · rata-rata nilai: ${A.avg==="-"?"-":fmtN(A.avg)}<br>Perlu diulang: ${A.ulang.length?esc(A.ulang.join("; ")):"-"}${A.tf?"<br>Tahfiz: "+esc(A.tf.pos)+" · "+A.tf.n+" setoran":""}</div>`+
- grp("hafal")+grp("sikap")+grp("mun")+
+ `<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px;line-height:1.5"><b>Terisi otomatis dari rekap</b><br>Kehadiran: ${ST.map((v,i)=>v+" "+A.ps[i]).join(", ")}${A.pct==null?"":" ("+A.pct+"%)"}<br>Posisi akhir: ${esc(A.akhir)}<br>Rata-rata nilai: ${A.avg==="-"?"-":fmtN(A.avg)}<br>Perlu diulang: ${A.ulang.length?esc(A.ulang.join("; ")):"-"}${A.tf?"<br>Tahfiz: "+esc(A.tf.pos):""}</div>`+
+ grp("hafal")+grp("sikap")+grpM()+f("jilidUji","Jilid yang diuji","text","mis. Tilawati 6")+f("munaqisy","Nama munaqisy (penguji)")+`<div style="margin-top:8px"><label>Keterangan kesalahan / catatan munaqosyah</label><textarea data-f="ketMun" rows="2" placeholder="mis. Belajar waqof ibtida', bacaan putus-putus">${esc(r.ketMun||"")}</textarea></div>`+
  `<div class="row" style="margin-top:8px"><div class="f" style="flex:1 1 150px"><label>Tanggal munaqosyah</label><input type="date" data-f="tglMun" value="${esc(r.tglMun||"")}"></div><div class="f" style="flex:1 1 150px"><label>Hasil munaqosyah</label><select data-f="hasil"><option value="">Belum ditentukan</option><option value="naik"${r.hasil==="naik"?" selected":""}>Naik jilid</option><option value="tidak"${r.hasil==="tidak"?" selected":""}>Tidak naik jilid</option></select></div></div>`+
  f("jilidBaru","Jilid tujuan (naik ke / mengulang)","text","mis. Jilid 3")+
  `<div style="margin-top:8px"><label>Catatan ustaz/ustazah</label><textarea data-f="cat" rows="4" placeholder="Perkembangan, kelebihan, hal yang perlu ditingkatkan, pesan untuk orang tua">${esc(r.cat||"")}</textarea></div>`+
@@ -1180,11 +1195,11 @@ function rpForm(){const c=cur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
 function rpOpen(){const c=cur();if(!c)return;const dari=ymAdd(BL,-3)+"-01",sampai=lastDay(BL);RPD=rpNew(c,dari,sampai);$("rpT").textContent="Rapor - "+(c.lengkap||c.nama);rpForm();$("rp").hidden=false;$("rp").scrollTop=0}
 const rpMsg=t=>{const m=$("rpMsg");if(m)m.textContent=t};
 async function rpSave(){const c=cur(),r=RPD;if(r.sampai<r.dari){rpMsg("Tanggal akhir harus setelah tanggal awal.");return false}
- r.id=rpId(c.id,r.dari,r.sampai);const d={...r};delete d.id;d.upd=today();
+ r.id=rpId(c.id,r.dari,r.sampai);const d={...r};delete d.id;d.upd=today();try{if(r.kepala)localStorage.setItem("nabisa-kepala",r.kepala)}catch(e){}
  try{if(DB)await DB.collection("rapor").doc(r.id).set(d);else{S.rapor=S.rapor.filter(x=>x.id!==r.id);S.rapor.push({id:r.id,...d});local()}}catch(e){fail(e);return false}
  rpForm();rpMsg("Rapor tersimpan.");return true}
 $("rpX").onclick=()=>{$("rp").hidden=true};
-$("rpB").addEventListener("input",e=>{const t=e.target;if(t.dataset.f)RPD[t.dataset.f]=t.value;else if(t.dataset.g)RPD[t.dataset.g][+t.dataset.i][t.dataset.k]=t.value});
+$("rpB").addEventListener("input",e=>{const t=e.target;if(t.dataset.f)RPD[t.dataset.f]=t.value;else if(t.dataset.g){RPD[t.dataset.g][+t.dataset.i][t.dataset.k]=t.value;if(t.dataset.g==="mun"&&$("rpMs"))$("rpMs").innerHTML=munLine(RPD)}});
 $("rpB").addEventListener("change",e=>{const t=e.target,c=cur();
  if(t.dataset.f==="hasil")RPD.hasil=t.value;
  if(t.dataset.p){const v=t.value;if(!v){rpForm();return}RPD[t.dataset.p]=v;if(RPD.sampai<RPD.dari){rpForm();rpMsg("Tanggal akhir harus setelah tanggal awal.");return}
