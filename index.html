@@ -1096,6 +1096,7 @@ const rpAlamat=()=>{try{return localStorage.getItem("nabisa-alamat")||""}catch(e
 const rpKepala=()=>{try{return localStorage.getItem("nabisa-kepala")||""}catch(e){return""}};
 const mnum=v=>{const t=String(v==null?"":v).trim().replace(",",".");return t===""||isNaN(+t)?null:+t};
 const r2d=x=>Math.round(x*100)/100;
+const effHasil=r=>{const e=munEval(r);return e.all==="Lulus"?"naik":e.all==="Belum Lulus"?"tidak":r.hasil};
 function munEval(r){const rows=(r.mun||[]).filter(x=>String(x.n).trim()).map(x=>{const v=mnum(x.v),mn=mnum(x.min),mx=mnum(x.max);return {n:x.n,vs:String(x.v==null?"":x.v).trim(),v,mn,mx,st:v!=null&&mn!=null?(v>=mn?"Lulus":"Belum Lulus"):""}});
  const sc=rows.filter(x=>x.v!=null),ms=sc.filter(x=>x.mn!=null);
  const all=ms.length?(ms.every(x=>x.st==="Lulus")?"Lulus":"Belum Lulus"):"";
@@ -1153,9 +1154,9 @@ function rpHTML(c,r,o={}){
  const bc=[["Posisi akhir periode",esc(A.akhir)],["Rata-rata nilai",nl],["Halaman yang perlu dipelajari lagi",A.ulang.length?esc(A.ulang.join("; ")):"-"]];
  if(A.tf)bc.push(["Tahfiz - posisi akhir",esc(A.tf.pos)],["Tahfiz - rata-rata nilai",A.tf.avg==="-"?"-":esc(fmtN(A.tf.avg))]);
  h+=H("Capaian bacaan")+kv(bc)+grp("hafal")+grp("sikap");
- const me=munEval(r),hs=r.hasil==="naik"?`<span class="ok">NAIK JILID${r.jilidBaru?" - "+esc(r.jilidBaru):""}</span>`:r.hasil==="tidak"?`<span class="no">TIDAK NAIK JILID (mengulang${r.jilidBaru?" "+esc(r.jilidBaru):""})</span>`:"-";
- if(me.rows.length||r.hasil||r.tglMun||r.jilidUji||r.munaqisy||r.ketMun){h+=H("Munaqosyah kenaikan jilid");
-  if(me.rows.length)h+=`<table class="rt m"><tr><th>Aspek</th><th>Nilai</th><th>Status</th><th>Keterangan</th></tr>`+me.rows.map((x,i)=>`<tr><td>${esc(x.n)}${mnRg(x.mn,x.mx)}</td><td>${x.vs?esc(x.vs):"-"}</td><td>${stH(x.st)}</td>${i?"":`<td class="kt" rowspan="${me.rows.length+(me.n>1?1:0)}">${r.ketMun?esc(r.ketMun):"-"}</td>`}</tr>`).join("")+(me.n>1?`<tr><td><b>Jumlah</b>${mnRg(me.smn,me.smx)}</td><td><b>${esc(fmtN(me.sum))}</b></td><td>${stH(me.all)}</td></tr>`:"")+`</table><div style="height:5px"></div>`;
+ const me=munEval(r),EH=effHasil(r),hs=EH==="naik"?`<span class="ok">NAIK JILID${r.jilidBaru?" - "+esc(r.jilidBaru):""}</span>`:EH==="tidak"?`<span class="no">TIDAK NAIK JILID (mengulang${r.jilidBaru?" "+esc(r.jilidBaru):""})</span>`:"-";
+ if(me.rows.length||EH||r.tglMun||r.jilidUji||r.munaqisy||r.ketMun){h+=H("Munaqosyah kenaikan jilid");
+  if(me.rows.length)h+=`<table class="rt m"><tr><th>Aspek</th><th>Nilai</th><th>Status</th><th>Keterangan</th></tr>`+me.rows.map((x,i)=>`<tr><td>${esc(x.n)}${mnRg(x.mn,x.mx)}</td><td>${x.vs?esc(x.vs):"-"}</td><td>${stH(x.st)}</td>${i?"":`<td class="kt" rowspan="${me.rows.length}">${r.ketMun?esc(r.ketMun):"-"}</td>`}</tr>`).join("")+`</table><div style="height:5px"></div>`;
   h+=kv([...(r.tglMun?[["Tanggal tes",esc(tgP(r.tglMun))]]:[]),...(r.jilidUji?[["Jilid yang diuji",esc(r.jilidUji)]]:[]),...(r.munaqisy?[["Munaqisy (penguji)",esc(r.munaqisy)]]:[]),["Hasil",hs]])}
  h+=H("Catatan ustaz/ustazah")+`<div class="cat">${r.cat?esc(r.cat):"-"}</div>`;
  h+=`<div class="rfin"><div class="rtg">${esc(tgP(r.tgl))}</div><div class="rsg"><div><p>Orang tua/wali santri</p><i></i><p>( ............................ )</p></div><div><p>Ustaz/Ustazah Kelas</p><i></i><p>${r.walas?"<b>"+esc(r.walas)+"</b>":"( ............................ )"}</p></div><div><p>Kepala TPQ</p><i></i><p>${r.kepala?"<b>"+esc(r.kepala)+"</b>":"( ............................ )"}</p></div></div></div></div>`;
@@ -1170,7 +1171,7 @@ function rpText(c,r){const A=rpAuto(c,r.dari,r.sampai);
  const me=munEval(r),ms=me.rows.filter(x=>x.vs);
  if(ms.length){T.push("","*Nilai munaqosyah"+(r.jilidUji?" "+r.jilidUji:"")+"*",...ms.map(x=>"- "+x.n+(x.mn!=null||x.mx!=null?" ("+(x.mn==null?"-":fmtN(x.mn))+"/"+(x.mx==null?"-":fmtN(x.mx))+")":"")+": "+x.vs+(x.st?" - "+x.st:"")));if(me.all)T.push("Status: "+me.all)}
  if(r.ketMun)T.push("Keterangan munaqosyah: "+r.ketMun);
- if(r.hasil)T.push("","*Munaqosyah*: "+(r.hasil==="naik"?"NAIK JILID":"TIDAK NAIK JILID")+(r.jilidBaru?" - "+r.jilidBaru:""));
+ if(effHasil(r))T.push("","*Munaqosyah*: "+(effHasil(r)==="naik"?"NAIK JILID":"TIDAK NAIK JILID")+(r.jilidBaru?" - "+r.jilidBaru:""));
  if(r.cat)T.push("","Catatan: "+r.cat);
  T.push("","Rapor lengkap dapat diambil di TPQ. Terima kasih atas dukungan Ayah/Bunda. Jazakumullah khairan.");return T.join("\n")}
 async function rpImgBlob(c0,r0){const html=rpHTML(c0,r0,{noLogo:true});const W=794,host=document.createElement("div");host.style.cssText="position:fixed;left:-9999px;top:0;width:"+W+"px;padding:34px;box-sizing:border-box;background:#fff";host.innerHTML=html;document.body.appendChild(host);
@@ -1188,7 +1189,7 @@ async function prnGo(h,file){let el=$("prn");if(!el){el=document.createElement("
  const done=()=>{document.body.classList.remove("printing");document.title=t0;el.innerHTML="";removeEventListener("afterprint",done)};
  addEventListener("afterprint",done);
  setTimeout(()=>{try{window.print()}catch(e){done();ask("Perangkat ini tidak bisa mencetak. Gunakan Chrome.",{cancel:false})}},60)}
-const munLine=r=>{const e=munEval(r);return e.all?"Hasil perhitungan: <b>"+e.all+"</b> (jumlah nilai "+fmtN(e.sum)+")":"Isi nilai dan batas lulus untuk melihat hasil perhitungan."};
+const munLine=r=>{const e=munEval(r);return e.all==="Lulus"?"Hasil otomatis: <b>Naik jilid</b> (semua aspek lulus).":e.all?"Hasil otomatis: <b>Tidak naik jilid</b> (ada aspek yang belum lulus).":"Isi nilai dan batas lulus, maka hasil naik atau tidak naik jilid terhitung otomatis."};
 function rpForm(){const c=cur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
  const saved=S.rapor.filter(x=>x.sid===c.id).sort((a,b)=>b.dari.localeCompare(a.dari)),has=saved.some(x=>x.id===r.id);
  const grpM=()=>`<div class="rh2">${RPT.mun}</div><p class="note" style="margin:0 0 6px">Isi nilai, batas lulus (min), dan nilai maksimal tiap aspek, misalnya 16 dan 20. Nilai di bawah min berarti belum lulus.</p>`+r.mun.map((x,i)=>`<div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><input data-g="mun" data-i="${i}" data-k="n" value="${esc(x.n)}" placeholder="Aspek" style="flex:1 1 100%"><input data-g="mun" data-i="${i}" data-k="v" value="${esc(x.v)}" placeholder="Nilai" inputmode="decimal" style="flex:1 1 70px;min-width:0"><input data-g="mun" data-i="${i}" data-k="min" value="${esc(x.min||"")}" placeholder="Min lulus" inputmode="decimal" style="flex:1 1 70px;min-width:0"><input data-g="mun" data-i="${i}" data-k="max" value="${esc(x.max||"")}" placeholder="Maks" inputmode="decimal" style="flex:1 1 70px;min-width:0"><button type="button" class="alt" data-del="mun:${i}" style="flex:none;padding:8px 13px" aria-label="Hapus baris">×</button></div>`).join("")+`<button type="button" class="alt" data-add="mun" style="width:100%;margin-bottom:4px">+ Tambah aspek</button><p class="note" id="rpMs" style="margin:6px 0 0">${munLine(r)}</p>`;
@@ -1363,7 +1364,7 @@ function mnPrep(a){const dg=mnDig(a.jilid),ref=a.tgl||today(),all=S.santri.filte
 function mnBuild(){const a=MNA;
  a.rows=a.people.map((p,i)=>{const s=S.santri.find(x=>x.id===a.sel[i]),m=a.sc[i].find(x=>x.s===s),res={p,i,f:{s,sc:m?m.v:0}};
   if(s){const mun=a.asp.map((x,k)=>({n:x.n,v:p.v[k]===""?"":String(p.v[k]),min:x.min==null?"":String(x.min),max:x.max==null?"":String(x.max)}));
-   const e=munEval({mun});res.mun=mun;res.st=p.st||e.all}
+   const e=munEval({mun});res.mun=mun;res.st=e.all||p.st}
   return res});
  a.ok=a.rows.filter(x=>x.f.s)}
 function mnRender(){const a=MNA;mnBuild();
