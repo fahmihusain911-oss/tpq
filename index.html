@@ -207,7 +207,7 @@ body.printing::before,body.printing::after{display:none!important}
 
 <section id="t1">
 <div class="card"><h2 class="sec">Daftarkan santri baru</h2>
-<div class="row"><input id="nama" class="f" placeholder="Nama santri" aria-label="Nama santri"><input id="kelas" class="f" list="kls" placeholder="Kelas (mis. Kelas A)" aria-label="Kelas"><datalist id="kls"></datalist></div>
+<div class="row"><input id="nama" class="f" placeholder="Nama lengkap" aria-label="Nama lengkap santri"><input id="kelas" class="f" list="kls" placeholder="Kelas (mis. Kelas A)" aria-label="Kelas"><datalist id="kls"></datalist></div>
 <label class="ck" style="margin-top:8px"><input type="checkbox" id="nTf"> Ikut Program Tahfiz</label>
 <details style="margin-top:8px"><summary>Data lengkap (opsional)</summary><div id="bioN"></div></details>
 <p id="err0" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><p id="ok0" class="note"></p>
@@ -339,7 +339,7 @@ body.printing::before,body.printing::after{display:none!important}
 <p id="aErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <div class="row" style="margin-top:8px"><button id="aOk" class="f">Simpan</button><button id="aNo" class="alt f">Batal</button></div></div></div>
 <div id="us" class="ov" hidden><div class="card" style="max-width:440px;width:100%;margin:auto"><h2 class="sec">Data santri</h2>
-<label for="uNama">Nama panggilan</label><input id="uNama"><label for="uKelas" style="margin-top:8px">Kelas</label><input id="uKelas" list="kls"><label class="ck" style="margin-top:8px"><input type="checkbox" id="uTf"> Ikut Program Tahfiz</label>
+<label for="uNama">Nama lengkap</label><input id="uNama"><label for="uKelas" style="margin-top:8px">Kelas</label><input id="uKelas" list="kls"><label class="ck" style="margin-top:8px"><input type="checkbox" id="uTf"> Ikut Program Tahfiz</label>
 <div id="bioU" style="margin-top:8px"></div>
 <p id="uErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <div class="row" style="margin-top:8px"><button id="uOk" class="f">Simpan</button><button id="uNo" class="alt f">Batal</button></div></div></div>
@@ -367,7 +367,7 @@ let S={santri:[],aktif:null,pres:[],sert:[],tf:[],keu:[],keuAwal:null,rapor:[]},
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.santri=o.santri||[];S.aktif=o.aktif;S.pres=o.pres||[];S.sert=o.sert||[];S.tf=o.tf||[];S.keu=o.keu||[];S.keuAwal=o.keuAwal||null;S.naik=o.naik||null;S.rapor=o.rapor||[]}}catch(e){}
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({santri:S.santri,aktif:S.aktif,pres:S.pres,sert:S.sert,tf:S.tf,keu:S.keu,keuAwal:S.keuAwal,naik:S.naik,rapor:S.rapor}))}catch(e){}};
 const kl=s=>s.kelas||"Tanpa kelas";
-const sdoc=(s,o={})=>({nama:s.nama,kelas:s.kelas||"",hist:s.hist||[],lengkap:s.lengkap||"",jk:s.jk||"",lahir:s.lahir||"",wali:s.wali||"",hp:s.hp||"",alamat:s.alamat||"",masuk:s.masuk||"",ket:s.ket||"",tahfiz:!!s.tahfiz,...o});
+const sdoc=(s,o={})=>{const r={nama:s.nama,kelas:s.kelas||"",hist:s.hist||[],lengkap:"",jk:s.jk||"",lahir:s.lahir||"",wali:s.wali||"",hp:s.hp||"",alamat:s.alamat||"",masuk:s.masuk||"",ket:s.ket||"",tahfiz:!!s.tahfiz,...o};r.lengkap=r.nama;return r};
 const hid=k=>!isAdm()&&rawPR.includes(k||"");
 const isAdm=()=>!DB||!!(ME&&ME.role==="admin");
 const canK=k=>!DB||isAdm()||!!(ME&&(ME.kelas||[]).includes(k||""));
@@ -418,9 +418,10 @@ $("cpClose").onclick=()=>{$("cp").hidden=true};
 
 function build(){S.rapor=rawR;S.pres=rawP;S.tf=rawT;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:(m.role==="pengganti"&&m.aktif===false)?[]:(m.kelas||[]),off:m.role==="pengganti"&&m.aktif===false,sebut:m.sebut||"",tahfiz:!!m.tahfiz,bendahara:!!m.bendahara,lihatKeu:!!m.lihatKeu}:null})();
  S.keu=rawK;S.keuAwal=rawKA;
- if(DB&&canFv()&&!KSUB){KSUB=true;UN.push(DB.collection("keuangan").onSnapshot(q=>{const r=q.docs.map(d=>({id:d.id,...d.data()}));rawK=r.filter(x=>x.id!=="_awal");const a=r.find(x=>x.id==="_awal");rawKA=a?{mulai:a.mulai,cash:+a.cash||0,rek:+a.rek||0}:null;build()},()=>{KSUB=false}))}S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:d.nama,kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));
+ if(DB&&canFv()&&!KSUB){KSUB=true;UN.push(DB.collection("keuangan").onSnapshot(q=>{const r=q.docs.map(d=>({id:d.id,...d.data()}));rawK=r.filter(x=>x.id!=="_awal");const a=r.find(x=>x.id==="_awal");rawKA=a?{mulai:a.mulai,cash:+a.cash||0,rek:+a.rek||0}:null;build()},()=>{KSUB=false}))}S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:(d.lengkap||d.nama||"").trim(),lengkap:(d.lengkap||d.nama||"").trim(),kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));
  S.santri=S.santri.filter(s=>!hid(s.kelas)&&(!isPg()||canS(s)));render()}
 function render(){
+ S.santri.forEach(x=>{if(x.lengkap)x.nama=x.lengkap});
  document.body.classList.toggle("pg",isPg());if(isPg()&&(TAB===1||TAB===4||TAB===6))TAB=2;
  if(TAB===6&&!canFv())TAB=1;$("tb6").hidden=!canFv();
  for(const n of [1,2,3,4,5,6]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
@@ -481,7 +482,7 @@ function r3(){
  if((JM==="a")!==ia){JM=ia?"a":"j";$("jilid").innerHTML=(ia?Array.from({length:30},(_,i)=>"Juz "+(i+1)):JL).map(j=>`<option>${j}</option>`).join("");$("jlL").textContent=ia?"Juz":"Jilid";$("fTt").textContent=ia?"Catat setoran Al-Qur'an":"Catat setoran Tilawati";TS=null}
  if(TS!==c.id){TS=c.id;SL=0;slhR();TL=0;tfR();if(ia){const l=lastE(e),r=l&&/Juz (\d+)/.exec(l.jilid);if(r)$("jilid").value="Juz "+r[1]}else{const kk=nk(c.kelas);if(kk&&kk.n>=1&&kk.n<=6)$("jilid").value="Jilid "+kk.n}}
  $("judul").textContent=c.nama;$("jKelas").textContent=kl(c);
- $("jBio").innerHTML=[c.lengkap&&c.lengkap!==c.nama?esc(c.lengkap):"",c.wali?"Wali: "+esc(c.wali):"",c.hp?`<a href="https://wa.me/${waNum(c.hp)}" target="_blank" rel="noopener">${esc(c.hp)}</a>`:""].filter(Boolean).join(" · ");
+ $("jBio").innerHTML=[c.wali?"Wali: "+esc(c.wali):"",c.hp?`<a href="https://wa.me/${waNum(c.hp)}" target="_blank" rel="noopener">${esc(c.hp)}</a>`:""].filter(Boolean).join(" · ");
  const w=weak(e),g={};w.forEach(x=>(g[x.jilid]=g[x.jilid]||[]).push(x));
  $("wTitle").textContent="Halaman perlu dipelajari ("+w.reduce((t,x)=>t+x.b-x.a+1,0)+" halaman)";
  $("wList").innerHTML=w.length?Object.keys(g).sort((a,b)=>jo(a)-jo(b)).map(j=>`<div class="ent"><b>${esc(j)}</b>${g[j].map(x=>`<div class="top" style="align-items:center;margin-top:4px"><span><span class="tag">hal. ${x.a===x.b?x.a:x.a+"–"+x.b} (${esc(fmtN(x.nilai))})</span> <span class="note">${new Date(x.tgl+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span></span>${ro?"":`<button class="del" data-wdone="${x.id}">Hilangkan</button>`}</div>`).join("")}</div>`).join(""):'<div class="empty">Tidak ada halaman yang perlu diulang.</div>';
@@ -562,8 +563,8 @@ $("wList").onclick=async e=>{const b=e.target.closest("[data-wdone]");if(!b)retu
  if(!x||!(await ask("Hilangkan "+x.jilid+" hal. "+hr(x)+" dari daftar perlu dipelajari?",{ok:"Hilangkan"})))return;
  const d={sid:c.id,tgl:x.tgl,jilid:x.jilid,hal:x.hal,hal2:x.hal2||x.hal,status:x.status||"Lanjut",nilai:x.nilai,salah:x.salah==null?"":x.salah,cat:x.cat||"",selesai:true};
  try{if(DB)await DB.collection("setoran").doc(x.id).set(d);else{x.selesai=true;local();render()}}catch(err){fail(err)}};
-const BIO=p=>`<label for="${p}Leng">Nama lengkap</label><input id="${p}Leng"><div class="row" style="margin-top:8px"><div class="f"><label for="${p}Jk">Jenis kelamin</label><select id="${p}Jk"><option value="">-</option><option>Laki-laki</option><option>Perempuan</option></select></div><div class="f"><label for="${p}Lahir">Tanggal lahir</label><input type="date" id="${p}Lahir"></div></div><div class="row" style="margin-top:8px"><div class="f"><label for="${p}Wali">Nama wali</label><input id="${p}Wali"></div><div class="f"><label for="${p}Hp">No. HP wali</label><input id="${p}Hp" type="tel" inputmode="tel"></div></div><label for="${p}Alamat" style="margin-top:8px">Alamat</label><textarea id="${p}Alamat" rows="2"></textarea><div class="row" style="margin-top:8px"><div class="f"><label for="${p}Masuk">Tanggal masuk</label><input type="date" id="${p}Masuk"></div></div><label for="${p}Ket" style="margin-top:8px">Catatan</label><textarea id="${p}Ket" rows="2" placeholder="mis. alergi, kondisi khusus"></textarea>`;
-const BK=["Leng","Jk","Lahir","Wali","Hp","Alamat","Masuk","Ket"],BF=["lengkap","jk","lahir","wali","hp","alamat","masuk","ket"];
+const BIO=p=>`<div class="row"><div class="f"><label for="${p}Jk">Jenis kelamin</label><select id="${p}Jk"><option value="">-</option><option>Laki-laki</option><option>Perempuan</option></select></div><div class="f"><label for="${p}Lahir">Tanggal lahir</label><input type="date" id="${p}Lahir"></div></div><div class="row" style="margin-top:8px"><div class="f"><label for="${p}Wali">Nama wali</label><input id="${p}Wali"></div><div class="f"><label for="${p}Hp">No. HP wali</label><input id="${p}Hp" type="tel" inputmode="tel"></div></div><label for="${p}Alamat" style="margin-top:8px">Alamat</label><textarea id="${p}Alamat" rows="2"></textarea><div class="row" style="margin-top:8px"><div class="f"><label for="${p}Masuk">Tanggal masuk</label><input type="date" id="${p}Masuk"></div></div><label for="${p}Ket" style="margin-top:8px">Catatan</label><textarea id="${p}Ket" rows="2" placeholder="mis. alergi, kondisi khusus"></textarea>`;
+const BK=["Jk","Lahir","Wali","Hp","Alamat","Masuk","Ket"],BF=["jk","lahir","wali","hp","alamat","masuk","ket"];
 const bioGet=p=>{const o={};BK.forEach((k,i)=>{o[BF[i]]=($(p+k).value||"").trim()});return o};
 const bioSet=(p,c)=>BK.forEach((k,i)=>{$(p+k).value=c[BF[i]]||""});
 const waNum=h=>{let d=(h||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);return d};
@@ -839,7 +840,7 @@ let SDID=null;
 function openSd(c){SDID=c.id;
  $("sdT").textContent=c.nama;$("sdK").textContent=kl(c);
  const f=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";
- const rows=[["Program Tahfiz",c.tahfiz?"Ikut":""],["Nama lengkap",esc(c.lengkap||"")],["Jenis kelamin",esc(c.jk||"")],["Tanggal lahir",esc(f(c.lahir))],["Nama wali",esc(c.wali||"")],["No. HP wali",c.hp?`<a href="https://wa.me/${waNum(c.hp)}" target="_blank" rel="noopener">${esc(c.hp)}</a>`:""],["Alamat",esc(c.alamat||"")],["Tanggal masuk",esc(f(c.masuk))],["Catatan",esc(c.ket||"")]].filter(r=>r[1]);
+ const rows=[["Program Tahfiz",c.tahfiz?"Ikut":""],["Jenis kelamin",esc(c.jk||"")],["Tanggal lahir",esc(f(c.lahir))],["Nama wali",esc(c.wali||"")],["No. HP wali",c.hp?`<a href="https://wa.me/${waNum(c.hp)}" target="_blank" rel="noopener">${esc(c.hp)}</a>`:""],["Alamat",esc(c.alamat||"")],["Tanggal masuk",esc(f(c.masuk))],["Catatan",esc(c.ket||"")]].filter(r=>r[1]);
  $("sdB").innerHTML=rows.length?rows.map(r=>`<div class="ent"><div class="note" style="margin:0">${r[0]}</div><div style="white-space:pre-line">${r[1]}</div></div>`).join(""):'<div class="empty">Data lengkap belum diisi.</div>';
  $("sdEd").hidden=!canS(c);$("sdDel").hidden=!isAdm();
  $("sd").hidden=false}
@@ -1296,7 +1297,7 @@ function mnBuild(a){
    const e=munEval({mun});res.mun=mun;res.st=e.all||p.st}
   return res});
  a.ok=a.rows.filter(x=>x.f.s)}
-const mnLab=(m,pct)=>esc((m.s.lengkap||m.s.nama)+(m.s.lengkap?" ("+m.s.nama+")":"")+" · kelas "+kl(m.s))+(pct&&m.v>=.4?" · "+Math.round(m.v*100)+"%":"");
+const mnLab=(m,pct)=>esc(m.s.nama+" · kelas "+kl(m.s))+(pct&&m.v>=.4?" · "+Math.round(m.v*100)+"%":"");
 function mnOpts(a,i){const l=a.sc[i],g=(arr)=>arr.map(m=>`<option value="${esc(m.s.id)}"${m.s.id===a.sel[i]?" selected":""}>${mnLab(m,true)}</option>`).join(""),A=l.filter(m=>m.inC),B=l.filter(m=>!m.inC);
  return (A.length?`<optgroup label="${a.fallback?"Semua santri":"Kelas Jilid "+a.dg+" ("+A.length+")"}">${g(A)}</optgroup>`:"")+(B.length?`<optgroup label="Santri kelas lain (${B.length})">${g(B)}</optgroup>`:"")}
 function mnRender(){const A=MNA;A.groups.forEach(mnBuild);
