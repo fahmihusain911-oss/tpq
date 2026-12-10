@@ -1100,7 +1100,8 @@ function munEval(r){const rows=(r.mun||[]).filter(x=>String(x.n).trim()).map(x=>
  const sc=rows.filter(x=>x.v!=null),ms=sc.filter(x=>x.mn!=null);
  const all=ms.length?(ms.every(x=>x.st==="Lulus")?"Lulus":"Belum Lulus"):"";
  return {rows,n:sc.length,all,sum:r2d(sc.reduce((a,x)=>a+x.v,0)),smn:sc.length&&sc.every(x=>x.mn!=null)?r2d(sc.reduce((a,x)=>a+x.mn,0)):null,smx:sc.length&&sc.every(x=>x.mx!=null)?r2d(sc.reduce((a,x)=>a+x.mx,0)):null}}
-const mnCell=(v,mx,mn)=>esc(v===""||v==null?"-":v)+(mx!=null?"/"+esc(fmtN(mx)):"")+(mn!=null?` <span class="mr">(lulus ${mx!=null?esc(fmtN(mn))+"–"+esc(fmtN(mx)):"≥ "+esc(fmtN(mn))})</span>`:"");
+const mnRg=(mn,mx)=>mn==null&&mx==null?"":" ("+(mn==null?"-":esc(fmtN(mn)))+"/"+(mx==null?"-":esc(fmtN(mx)))+")";
+const mnCell_old=(v,mx,mn)=>esc(v===""||v==null?"-":v)+(mx!=null?"/"+esc(fmtN(mx)):"")+(mn!=null?` <span class="mr">(lulus ${mx!=null?esc(fmtN(mn))+"–"+esc(fmtN(mx)):"≥ "+esc(fmtN(mn))})</span>`:"");
 const mnTxt=(v,mx,mn)=>v+(mx!=null?"/"+fmtN(mx):"")+(mn!=null?" (lulus "+(mx!=null?fmtN(mn)+"–"+fmtN(mx):"≥ "+fmtN(mn))+")":"");
 const stH=s=>s==="Lulus"?'<span class="ok">Lulus</span>':s?'<span class="no">Belum Lulus</span>':"-";
 const MRK="nabisa-munr",mrNorm=j=>String(j||"").toLowerCase().replace(/\s+/g," ").trim();
@@ -1154,7 +1155,7 @@ function rpHTML(c,r,o={}){
  h+=H("Capaian bacaan")+kv(bc)+grp("hafal")+grp("sikap");
  const me=munEval(r),hs=r.hasil==="naik"?`<span class="ok">NAIK JILID${r.jilidBaru?" - "+esc(r.jilidBaru):""}</span>`:r.hasil==="tidak"?`<span class="no">TIDAK NAIK JILID (mengulang${r.jilidBaru?" "+esc(r.jilidBaru):""})</span>`:"-";
  if(me.rows.length||r.hasil||r.tglMun||r.jilidUji||r.munaqisy||r.ketMun){h+=H("Munaqosyah kenaikan jilid");
-  if(me.rows.length)h+=`<table class="rt m"><tr><th>Aspek</th><th>Nilai</th><th>Status</th><th>Keterangan</th></tr>`+me.rows.map((x,i)=>`<tr><td>${esc(x.n)}</td><td>${mnCell(x.vs,x.mx,x.mn)}</td><td>${stH(x.st)}</td>${i?"":`<td class="kt" rowspan="${me.rows.length+(me.n>1?1:0)}">${r.ketMun?esc(r.ketMun):"-"}</td>`}</tr>`).join("")+(me.n>1?`<tr><td><b>Jumlah</b></td><td><b>${mnCell(fmtN(me.sum),me.smx,me.smn)}</b></td><td>${stH(me.all)}</td></tr>`:"")+`</table><div style="height:5px"></div>`;
+  if(me.rows.length)h+=`<table class="rt m"><tr><th>Aspek</th><th>Nilai</th><th>Status</th><th>Keterangan</th></tr>`+me.rows.map((x,i)=>`<tr><td>${esc(x.n)}${mnRg(x.mn,x.mx)}</td><td>${x.vs?esc(x.vs):"-"}</td><td>${stH(x.st)}</td>${i?"":`<td class="kt" rowspan="${me.rows.length+(me.n>1?1:0)}">${r.ketMun?esc(r.ketMun):"-"}</td>`}</tr>`).join("")+(me.n>1?`<tr><td><b>Jumlah</b>${mnRg(me.smn,me.smx)}</td><td><b>${esc(fmtN(me.sum))}</b></td><td>${stH(me.all)}</td></tr>`:"")+`</table><div style="height:5px"></div>`;
   h+=kv([...(r.tglMun?[["Tanggal tes",esc(tgP(r.tglMun))]]:[]),...(r.jilidUji?[["Jilid yang diuji",esc(r.jilidUji)]]:[]),...(r.munaqisy?[["Munaqisy (penguji)",esc(r.munaqisy)]]:[]),["Hasil",hs]])}
  h+=H("Catatan ustaz/ustazah")+`<div class="cat">${r.cat?esc(r.cat):"-"}</div>`;
  h+=`<div class="rfin"><div class="rtg">${esc(tgP(r.tgl))}</div><div class="rsg"><div><p>Orang tua/wali santri</p><i></i><p>( ............................ )</p></div><div><p>Ustaz/Ustazah Kelas</p><i></i><p>${r.walas?"<b>"+esc(r.walas)+"</b>":"( ............................ )"}</p></div><div><p>Kepala TPQ</p><i></i><p>${r.kepala?"<b>"+esc(r.kepala)+"</b>":"( ............................ )"}</p></div></div></div></div>`;
@@ -1167,7 +1168,7 @@ function rpText(c,r){const A=rpAuto(c,r.dari,r.sampai);
  const gt=g=>{const a=(r[g]||[]).filter(x=>String(x.n).trim()&&String(x.v).trim());if(a.length)T.push("","*"+RPT[g]+"*",...a.map(x=>"- "+x.n+": "+x.v))};
  gt("hafal");gt("sikap");
  const me=munEval(r),ms=me.rows.filter(x=>x.vs);
- if(ms.length){T.push("","*Nilai munaqosyah"+(r.jilidUji?" "+r.jilidUji:"")+"*",...ms.map(x=>"- "+x.n+": "+mnTxt(x.vs,x.mx,x.mn)+(x.st?" - "+x.st:"")));if(me.all)T.push("Status: "+me.all)}
+ if(ms.length){T.push("","*Nilai munaqosyah"+(r.jilidUji?" "+r.jilidUji:"")+"*",...ms.map(x=>"- "+x.n+(x.mn!=null||x.mx!=null?" ("+(x.mn==null?"-":fmtN(x.mn))+"/"+(x.mx==null?"-":fmtN(x.mx))+")":"")+": "+x.vs+(x.st?" - "+x.st:"")));if(me.all)T.push("Status: "+me.all)}
  if(r.ketMun)T.push("Keterangan munaqosyah: "+r.ketMun);
  if(r.hasil)T.push("","*Munaqosyah*: "+(r.hasil==="naik"?"NAIK JILID":"TIDAK NAIK JILID")+(r.jilidBaru?" - "+r.jilidBaru:""));
  if(r.cat)T.push("","Catatan: "+r.cat);
