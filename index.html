@@ -1098,10 +1098,15 @@ function munEval(r){const rows=(r.mun||[]).filter(x=>String(x.n).trim()).map(x=>
  const all=ms.length?(ms.every(x=>x.st==="Lulus")?"Lulus":"Belum Lulus"):"";
  return {rows,n:sc.length,all,sum:r2d(sc.reduce((a,x)=>a+x.v,0)),smn:sc.length&&sc.every(x=>x.mn!=null)?r2d(sc.reduce((a,x)=>a+x.mn,0)):null,smx:sc.length&&sc.every(x=>x.mx!=null)?r2d(sc.reduce((a,x)=>a+x.mx,0)):null}}
 const stH=s=>s==="Lulus"?'<span class="ok">Lulus</span>':s?'<span class="no">Belum Lulus</span>':"-";
+const MRK="nabisa-munr",mrNorm=j=>String(j||"").toLowerCase().replace(/\s+/g," ").trim();
+const mrLoad=()=>{try{return JSON.parse(localStorage.getItem(MRK)||"{}")}catch(e){return{}}};
+function rpApplyRanges(r){const m=mrLoad()[mrNorm(r.jilidUji)];if(!m)return;
+ r.mun.forEach(x=>{const d=m[mrNorm(x.n)];if(!d)return;if(x.min===""||x.min==null)x.min=d.min;if(x.max===""||x.max==null)x.max=d.max})}
+function mrSave(r){const k=mrNorm(r.jilidUji);if(!k)return;try{const all=mrLoad(),m=all[k]||{};r.mun.forEach(x=>{if(String(x.n).trim()&&(String(x.min||"").trim()||String(x.max||"").trim()))m[mrNorm(x.n)]={min:x.min||"",max:x.max||""}});all[k]=m;localStorage.setItem(MRK,JSON.stringify(all))}catch(e){}}
 function rpNew(c,dari,sampai){const id=rpId(c.id,dari,sampai),old=S.rapor.find(x=>x.id===id);
  if(old)return JSON.parse(JSON.stringify(old));
  const mk=g=>RPDEF[g].map(n=>({n,v:""}));
- return {id,sid:c.id,dari,sampai,ta:"",hafal:mk("hafal"),sikap:mk("sikap"),mun:RPDEF.mun.map(n=>({n,v:"",min:"",max:""})),hasil:"",jilidBaru:"",jilidUji:"",munaqisy:"",ketMun:"",tglMun:"",cat:"",walas:rpWalas(c),kepala:rpKepala(),tgl:today()}}
+ const o={ta:"",hafal:mk("hafal"),sikap:mk("sikap"),mun:RPDEF.mun.map(n=>({n,v:"",min:"",max:""})),hasil:"",jilidBaru:"",jilidUji:"",munaqisy:"",ketMun:"",tglMun:"",cat:"",walas:rpWalas(c),kepala:rpKepala(),tgl:today()};o.id=id;o.sid=c.id;o.dari=dari;o.sampai=sampai;o.jilidUji=(lastE(c.entri)||{}).jilid||"";rpApplyRanges(o);return o}
 function rpAuto(c,dari,sampai){
  const E=c.entri.filter(x=>x.tgl>=dari&&x.tgl<=sampai);
  const ps=ST.map(v=>S.pres.filter(p=>p.sid===c.id&&p.tgl>=dari&&p.tgl<=sampai&&p.st===v).length),tot=ps[0]+ps[1]+ps[2]+ps[3];
@@ -1195,13 +1200,14 @@ function rpForm(){const c=cur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
 function rpOpen(){const c=cur();if(!c)return;const dari=ymAdd(BL,-3)+"-01",sampai=lastDay(BL);RPD=rpNew(c,dari,sampai);$("rpT").textContent="Rapor - "+(c.lengkap||c.nama);rpForm();$("rp").hidden=false;$("rp").scrollTop=0}
 const rpMsg=t=>{const m=$("rpMsg");if(m)m.textContent=t};
 async function rpSave(){const c=cur(),r=RPD;if(r.sampai<r.dari){rpMsg("Tanggal akhir harus setelah tanggal awal.");return false}
- r.id=rpId(c.id,r.dari,r.sampai);const d={...r};delete d.id;d.upd=today();try{if(r.kepala)localStorage.setItem("nabisa-kepala",r.kepala)}catch(e){}
+ r.id=rpId(c.id,r.dari,r.sampai);const d={...r};delete d.id;d.upd=today();mrSave(r);try{if(r.kepala)localStorage.setItem("nabisa-kepala",r.kepala)}catch(e){}
  try{if(DB)await DB.collection("rapor").doc(r.id).set(d);else{S.rapor=S.rapor.filter(x=>x.id!==r.id);S.rapor.push({id:r.id,...d});local()}}catch(e){fail(e);return false}
  rpForm();rpMsg("Rapor tersimpan.");return true}
 $("rpX").onclick=()=>{$("rp").hidden=true};
 $("rpB").addEventListener("input",e=>{const t=e.target;if(t.dataset.f)RPD[t.dataset.f]=t.value;else if(t.dataset.g){RPD[t.dataset.g][+t.dataset.i][t.dataset.k]=t.value;if(t.dataset.g==="mun"&&$("rpMs"))$("rpMs").innerHTML=munLine(RPD)}});
 $("rpB").addEventListener("change",e=>{const t=e.target,c=cur();
  if(t.dataset.f==="hasil")RPD.hasil=t.value;
+ if(t.dataset.f==="jilidUji"){RPD.jilidUji=t.value;rpApplyRanges(RPD);rpForm()}
  if(t.dataset.p){const v=t.value;if(!v){rpForm();return}RPD[t.dataset.p]=v;if(RPD.sampai<RPD.dari){rpForm();rpMsg("Tanggal akhir harus setelah tanggal awal.");return}
   const id=rpId(c.id,RPD.dari,RPD.sampai),old=S.rapor.find(x=>x.id===id);if(old)RPD=JSON.parse(JSON.stringify(old));else RPD.id=id;rpForm()}});
 $("rpB").addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const c=cur();
