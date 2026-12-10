@@ -1354,12 +1354,14 @@ const rat=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length);
 function simS(a,b){if(!a||!b)return 0;let s=rat(a,b);const x=a.split(" "),y=b.split(" "),[p,q]=x.length<=y.length?[x,y]:[y,x];
  if(p.every(w=>q.some(z=>z===w||(w.length>3&&rat(w,z)>=.75))))s=Math.max(s,.9);return s}
 const mnDig=t=>(String(t).match(/\d+/)||[])[0];
+const ALK="nabisa-alias";
+const alLoad=()=>{try{return JSON.parse(localStorage.getItem(ALK)||"{}")}catch(e){return{}}};
 function mnPrep(a){const dg=mnDig(a.jilid),ref=a.tgl||today(),all=S.santri.filter(canS);
  let c=dg?all.filter(s=>[kl(s),kelasPada(s,ref)].some(k=>mnDig(k)===dg&&!/tto/i.test(k))):[];
- a.fallback=!c.length;if(a.fallback)c=all;a.cand=c;a.dg=dg;
- const sc=a.people.map(p=>{const n=ipN(p.nama);return c.map(s=>({s,v:Math.max(simS(n,ipN(s.lengkap||"")),simS(n,ipN(s.nama)))})).sort((x,y)=>y.v-x.v)});
+ a.fallback=!c.length;if(a.fallback)c=all;a.cand=c;a.dg=dg;const cs=new Set(c.map(s=>s.id)),al=alLoad();
+ const sc=a.people.map(p=>{const n=ipN(p.nama);return all.map(s=>({s,inC:cs.has(s.id),v:al[n]===s.id?1:Math.max(simS(n,ipN(s.lengkap||"")),simS(n,ipN(s.nama)))})).sort((x,y)=>(y.v-x.v)||x.s.nama.localeCompare(y.s.nama,"id"))});
  a.sc=sc;a.sel=a.people.map(()=>"");const used=new Set(),pairs=[];
- sc.forEach((l,i)=>l.forEach(x=>{if(x.v>=.6)pairs.push([x.v,i,x.s.id])}));pairs.sort((x,y)=>y[0]-x[0]);
+ sc.forEach((l,i)=>l.forEach(x=>{if(x.v>=.6&&(x.inC||x.v===1))pairs.push([x.v,i,x.s.id])}));pairs.sort((x,y)=>y[0]-x[0]);
  pairs.forEach(([v,i,id])=>{if(!a.sel[i]&&!used.has(id)){a.sel[i]=id;used.add(id)}})}
 function mnBuild(){const a=MNA;
  a.rows=a.people.map((p,i)=>{const s=S.santri.find(x=>x.id===a.sel[i]),m=a.sc[i].find(x=>x.s===s),res={p,i,f:{s,sc:m?m.v:0}};
@@ -1367,6 +1369,9 @@ function mnBuild(){const a=MNA;
    const e=munEval({mun});res.mun=mun;res.st=e.all||p.st}
   return res});
  a.ok=a.rows.filter(x=>x.f.s)}
+const mnLab=(m,pct)=>esc((m.s.lengkap||m.s.nama)+(m.s.lengkap?" ("+m.s.nama+")":"")+" · kelas "+kl(m.s))+(pct&&m.v>=.4?" · "+Math.round(m.v*100)+"%":"");
+function mnOpts(a,i){const l=a.sc[i],g=(arr)=>arr.map(m=>`<option value="${esc(m.s.id)}"${m.s.id===a.sel[i]?" selected":""}>${mnLab(m,true)}</option>`).join(""),A=l.filter(m=>m.inC),B=l.filter(m=>!m.inC);
+ return (A.length?`<optgroup label="${a.fallback?"Semua santri":"Kelas Jilid "+a.dg+" ("+A.length+")"}">${g(A)}</optgroup>`:"")+(B.length?`<optgroup label="Santri kelas lain (${B.length})">${g(B)}</optgroup>`:"")}
 function mnRender(){const a=MNA;mnBuild();
  const lu=a.ok.filter(x=>x.st==="Lulus").length,bl=a.ok.filter(x=>x.st==="Belum Lulus").length;
  const chip=s=>s==="Lulus"?'<span style="background:#dff3ea;color:#0b5a47;border-radius:99px;padding:2px 10px;font-weight:700;font-size:13px">Lulus</span>':s?'<span style="background:#fdecec;color:#a02020;border-radius:99px;padding:2px 10px;font-weight:700;font-size:13px">Belum Lulus</span>':'<span class="note">-</span>';
@@ -1375,7 +1380,7 @@ function mnRender(){const a=MNA;mnBuild();
  <div style="margin-top:8px"><label>Nama munaqisy</label><input id="mnM" value="${esc(a.mun)}"></div>
  <div class="row" style="margin-top:8px"><div class="f" style="flex:1 1 140px"><label>Rapor periode dari</label><input type="date" id="mnD" value="${a.dari}"></div><div class="f" style="flex:1 1 140px"><label>sampai</label><input type="date" id="mnS" value="${a.sampai}"></div></div>
  <p class="note" style="margin:6px 0 10px">Nilai masuk ke rapor periode ini. Rapor yang sudah ada hanya diperbarui bagian munaqosyahnya, isian lain tidak berubah.</p>
- <div id="mnL" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px">`+a.rows.map(x=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.p.nama)}</b>${x.f.s?chip(x.st):`<span style="color:var(--danger);font-size:13px">belum dipilih, dilewati</span>`}</div><select data-mi="${x.i}" style="margin-top:6px;width:100%"><option value="">- Lewati / pilih santri -</option>${a.sc[x.i].map(m=>`<option value="${esc(m.s.id)}"${m.s.id===a.sel[x.i]?" selected":""}>${esc((m.s.lengkap||m.s.nama)+(m.s.lengkap?" ("+m.s.nama+")":""))} · ${Math.round(m.v*100)}%</option>`).join("")}</select>${x.f.s?`<div class="note" style="margin-top:4px">${x.mun.map(m=>esc(m.n.split(" ")[0])+" "+(m.v||"-")).join(" · ")}${x.p.ket?"<br>Ket: "+esc(x.p.ket):""}</div>`:""}</div>`).join("")+`</div>
+ <div id="mnL" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px">`+a.rows.map(x=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.p.nama)}</b>${x.f.s?chip(x.st):`<span style="color:var(--danger);font-size:13px">belum dipilih, dilewati</span>`}</div><select data-mi="${x.i}" style="margin-top:6px;width:100%"><option value="">- Lewati / pilih santri -</option>${mnOpts(a,x.i)}</select>${x.f.s?`<div class="note" style="margin-top:4px">${x.mun.map(m=>esc(m.n.split(" ")[0])+" "+(m.v||"-")).join(" · ")}${x.p.ket?"<br>Ket: "+esc(x.p.ket):""}</div>`:""}</div>`).join("")+`</div>
  <div class="row" style="margin-top:12px"><button type="button" class="f" id="mnGo"${a.ok.length?"":" disabled"}>Impor ${a.ok.length} santri</button><button type="button" class="alt f" id="mnNo">Batal</button></div>`;
  const sync=()=>{a.jilid=$("mnJ").value;a.tgl=$("mnT").value;a.mun=$("mnM").value;a.dari=$("mnD").value||a.dari;a.sampai=$("mnS").value||a.sampai};
  ["mnJ","mnM"].forEach(i=>$(i).oninput=sync);["mnT","mnD","mnS"].forEach(i=>$(i).onchange=()=>{sync();if(i==="mnT"&&a.tgl){a.dari=ymAdd(a.tgl.slice(0,7),-3)+"-01";a.sampai=lastDay(a.tgl.slice(0,7))}mnRender()});
@@ -1389,6 +1394,7 @@ function mnRender(){const a=MNA;mnBuild();
    if(DB){for(let i=0;i<out.length;i+=400){const bt=DB.batch();out.slice(i,i+400).forEach(({c,r})=>{const d={...r};delete d.id;d.upd=today();bt.set(DB.collection("rapor").doc(r.id),d)});await bt.commit()}}
    else{out.forEach(({r})=>{S.rapor=S.rapor.filter(y=>y.id!==r.id);S.rapor.push({...r,upd:today()})});local()}
    if(out.length)mrSave(out[0].r);
+   try{const al=alLoad();a.ok.forEach(x=>{al[ipN(x.p.nama)]=x.f.s.id});localStorage.setItem(ALK,JSON.stringify(al))}catch(e){}
    mnDone(out)}catch(e){$("mn").hidden=true;fail(e)}}}
 function mnDone(out){
  $("mnB").innerHTML=`<p style="font-size:15px;margin:0 0 10px"><b>${out.length} rapor</b> diperbarui dengan nilai munaqosyah.</p><div style="border:1px solid var(--line);border-radius:10px">`+out.map((x,i)=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(x.c.lengkap||x.c.nama)}</b><br><span class="note">${x.r.hasil==="naik"?"Naik jilid":x.r.hasil==="tidak"?"Tidak naik jilid":"Belum ditentukan"}</span></span><button type="button" class="alt" data-mo="${i}" style="flex:none">Buka rapor</button></div>`).join("")+`</div><div class="row" style="margin-top:12px"><button type="button" class="f" id="mnAll">Cetak semua rapor (${out.length})</button><button type="button" class="alt f" id="mnX">Selesai</button></div>`;
