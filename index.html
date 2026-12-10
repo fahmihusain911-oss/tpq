@@ -4,16 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Na Bi Sa · Rekap Santri Tilawati</title>
-<meta name="description" content="Sistem Informasi dan Rekapitulasi Santri TPQ Na Bi Sa.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="TPQ Na Bi Sa">
-<meta property="og:description" content="Sistem Informasi dan Rekapitulasi Santri TPQ Na Bi Sa.">
-<meta property="og:url" content="https://fahmihusain911-oss.github.io/tpq/">
-<meta property="og:image" content="https://fahmihusain911-oss.github.io/tpq/apple-touch-icon.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="TPQ Na Bi Sa">
-<meta name="twitter:description" content="Sistem Informasi dan Rekapitulasi Santri TPQ Na Bi Sa.">
-<meta name="twitter:image" content="https://fahmihusain911-oss.github.io/tpq/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{var _t=localStorage.getItem("nabisa-theme");document.documentElement.dataset.theme=_t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <meta name="theme-color" content="#f8f7f3">
@@ -1246,7 +1236,7 @@ $("rpB").addEventListener("click",async e=>{const t=e.target.closest("button");i
 $("rpBtn").onclick=rpOpen;
 
 /* ===== IMPOR PRESENSI DARI EXCEL ===== */
-async function xlsxCells(buf){
+async function xlsxBook(buf){
  const u=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
  let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
  if(e<0)throw new Error("bukan file xlsx");
@@ -1260,15 +1250,22 @@ async function xlsxCells(buf){
  const X=t=>new DOMParser().parseFromString(t,"application/xml");
  const ss=[];const sx=await get("xl/sharedStrings.xml");
  if(sx)[...X(sx).getElementsByTagName("si")].forEach(si=>ss.push([...si.getElementsByTagName("t")].map(t=>t.textContent).join("")));
- const sn=Object.keys(F).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.replace(/\D/g,""))-parseInt(b.replace(/\D/g,"")))[0];
- if(!sn)throw new Error("lembar kerja tidak ditemukan");
- const cells={};
- [...X(await get(sn)).getElementsByTagName("c")].forEach(c=>{const m=/^([A-Z]+)(\d+)$/.exec(c.getAttribute("r")||"");if(!m)return;
-  let col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;col--;const r=+m[2],t=c.getAttribute("t"),ve=c.getElementsByTagName("v")[0],v=ve?ve.textContent:null;let val=null;
-  if(t==="inlineStr")val=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");
-  else if(v==null)return;else if(t==="b")val=v==="1";else if(t==="s")val=ss[+v];else if(t==="str"||t==="e")val=v;else val=parseFloat(v);
-  (cells[r]=cells[r]||{})[col]=val});
- return cells}
+ const parseSheet=async path=>{const cells={};
+  [...X(await get(path)).getElementsByTagName("c")].forEach(c=>{const m=/^([A-Z]+)(\d+)$/.exec(c.getAttribute("r")||"");if(!m)return;
+   let col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;col--;const r=+m[2],t=c.getAttribute("t"),ve=c.getElementsByTagName("v")[0],v=ve?ve.textContent:null;let val=null;
+   if(t==="inlineStr")val=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");
+   else if(v==null)return;else if(t==="b")val=v==="1";else if(t==="s")val=ss[+v];else if(t==="str"||t==="e")val=v;else val=parseFloat(v);
+   (cells[r]=cells[r]||{})[col]=val});return cells};
+ const files=Object.keys(F).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((x,y)=>parseInt(x.replace(/\D/g,""))-parseInt(y.replace(/\D/g,"")));
+ let order=[];
+ try{const wb=await get("xl/workbook.xml"),rl=await get("xl/_rels/workbook.xml.rels");
+  if(wb&&rl){const tg={};[...X(rl).getElementsByTagName("Relationship")].forEach(r=>{let t=r.getAttribute("Target")||"";t=t.replace(/^\//,"");tg[r.getAttribute("Id")]=t.startsWith("xl/")?t:"xl/"+t});
+   [...X(wb).getElementsByTagName("sheet")].forEach(sh=>{const id=sh.getAttribute("r:id")||sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");if(tg[id]&&F[tg[id]])order.push({name:sh.getAttribute("name")||"",path:tg[id]})})}}catch(e){}
+ if(!order.length)order=files.map((p,i)=>({name:"Lembar "+(i+1),path:p}));
+ if(!order.length)throw new Error("lembar kerja tidak ditemukan");
+ const out=[];for(const o of order)out.push({name:o.name,cells:await parseSheet(o.path)});
+ return out}
+const xlsxCells=async buf=>(await xlsxBook(buf))[0].cells;
 function ipAnalyze(cells){
  const rs=Object.keys(cells).map(Number).sort((a,b)=>a-b),isD=(c,v)=>+c>=2&&typeof v==="number"&&Number.isInteger(v)&&v>=1&&v<=31;
  let dr=0;for(const r of rs){if(Object.entries(cells[r]).filter(([c,v])=>isD(c,v)).length>=5){dr=r;break}}
@@ -1373,7 +1370,7 @@ function mnPrep(a){const dg=mnDig(a.jilid),ref=a.tgl||today(),all=S.santri.filte
  a.sc=sc;a.sel=a.people.map(()=>"");const used=new Set(),pairs=[];
  sc.forEach((l,i)=>l.forEach(x=>{if(x.v>=.6&&(x.inC||x.v===1))pairs.push([x.v,i,x.s.id])}));pairs.sort((x,y)=>y[0]-x[0]);
  pairs.forEach(([v,i,id])=>{if(!a.sel[i]&&!used.has(id)){a.sel[i]=id;used.add(id)}})}
-function mnBuild(){const a=MNA;
+function mnBuild(a){
  a.rows=a.people.map((p,i)=>{const s=S.santri.find(x=>x.id===a.sel[i]),m=a.sc[i].find(x=>x.s===s),res={p,i,f:{s,sc:m?m.v:0}};
   if(s){const mun=a.asp.map((x,k)=>({n:x.n,v:p.v[k]===""?"":String(p.v[k]),min:x.min==null?"":String(x.min),max:x.max==null?"":String(x.max)}));
    const e=munEval({mun});res.mun=mun;res.st=e.all||p.st}
@@ -1382,41 +1379,47 @@ function mnBuild(){const a=MNA;
 const mnLab=(m,pct)=>esc((m.s.lengkap||m.s.nama)+(m.s.lengkap?" ("+m.s.nama+")":"")+" · kelas "+kl(m.s))+(pct&&m.v>=.4?" · "+Math.round(m.v*100)+"%":"");
 function mnOpts(a,i){const l=a.sc[i],g=(arr)=>arr.map(m=>`<option value="${esc(m.s.id)}"${m.s.id===a.sel[i]?" selected":""}>${mnLab(m,true)}</option>`).join(""),A=l.filter(m=>m.inC),B=l.filter(m=>!m.inC);
  return (A.length?`<optgroup label="${a.fallback?"Semua santri":"Kelas Jilid "+a.dg+" ("+A.length+")"}">${g(A)}</optgroup>`:"")+(B.length?`<optgroup label="Santri kelas lain (${B.length})">${g(B)}</optgroup>`:"")}
-function mnRender(){const a=MNA;mnBuild();
- const lu=a.ok.filter(x=>x.st==="Lulus").length,bl=a.ok.filter(x=>x.st==="Belum Lulus").length;
+function mnRender(){const A=MNA;A.groups.forEach(mnBuild);
+ const tops=[...document.querySelectorAll("[data-gl]")].map(e=>e.scrollTop),sy=$("mn").scrollTop;
+ const all=A.groups.flatMap(g=>g.ok),lu=all.filter(x=>x.st==="Lulus").length,bl=all.filter(x=>x.st==="Belum Lulus").length,np=A.groups.reduce((n,g)=>n+g.people.length,0);
  const chip=s=>s==="Lulus"?'<span style="background:#dff3ea;color:#0b5a47;border-radius:99px;padding:2px 10px;font-weight:700;font-size:13px">Lulus</span>':s?'<span style="background:#fdecec;color:#a02020;border-radius:99px;padding:2px 10px;font-weight:700;font-size:13px">Belum Lulus</span>':'<span class="note">-</span>';
- $("mnB").innerHTML=`<div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px;line-height:1.55;margin-bottom:10px"><b>${a.people.length} peserta</b> di file · aspek: ${a.asp.map(x=>esc(x.n)+(x.min!=null?" ("+fmtN(x.min)+"–"+fmtN(x.max)+")":"")).join(", ")||"-"}<br>${a.dg?(a.fallback?'<span style="color:var(--danger)">Terdeteksi Jilid '+a.dg+', tapi belum ada santri di kelas itu, jadi dicari di semua kelas.</span>':'Terdeteksi <b>Jilid '+a.dg+'</b>, nama dicocokkan dengan '+a.cand.length+' santri kelas itu.'):'Jilid tidak terdeteksi dari judul file, nama dicocokkan dengan semua santri.'}<br>Cocok dengan santri: <b>${a.ok.length}</b>${lu||bl?` · <span style="color:#0b7a5a;font-weight:700">${lu} lulus</span> · <span style="color:#c0392b;font-weight:700">${bl} belum lulus</span>`:""}</div>
- <div class="row"><div class="f" style="flex:1 1 140px"><label>Jilid yang diuji</label><input id="mnJ" value="${esc(a.jilid)}"></div><div class="f" style="flex:1 1 140px"><label>Tanggal tes</label><input type="date" id="mnT" value="${esc(a.tgl)}"></div></div>
- <div style="margin-top:8px"><label>Nama munaqisy</label><input id="mnM" value="${esc(a.mun)}"></div>
- <div class="row" style="margin-top:8px"><div class="f" style="flex:1 1 140px"><label>Rapor periode dari</label><input type="date" id="mnD" value="${a.dari}"></div><div class="f" style="flex:1 1 140px"><label>sampai</label><input type="date" id="mnS" value="${a.sampai}"></div></div>
- <p class="note" style="margin:6px 0 10px">Nilai masuk ke rapor periode ini. Rapor yang sudah ada hanya diperbarui bagian munaqosyahnya, isian lain tidak berubah.</p>
- <div id="mnL" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px">`+a.rows.map(x=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.p.nama)}</b>${x.f.s?chip(x.st):`<span style="color:var(--danger);font-size:13px">belum dipilih, dilewati</span>`}</div><select data-mi="${x.i}" style="margin-top:6px;width:100%"><option value="">- Lewati / pilih santri -</option>${mnOpts(a,x.i)}</select>${x.f.s?`<div class="note" style="margin-top:4px">${x.mun.map(m=>esc(m.n.split(" ")[0])+" "+(m.v||"-")).join(" · ")}${x.p.ket?"<br>Ket: "+esc(x.p.ket):""}</div>`:""}</div>`).join("")+`</div>
- <div class="row" style="margin-top:12px"><button type="button" class="f" id="mnGo"${a.ok.length?"":" disabled"}>Impor ${a.ok.length} santri</button><button type="button" class="alt f" id="mnNo">Batal</button></div>`;
- const sync=()=>{a.jilid=$("mnJ").value;a.tgl=$("mnT").value;a.mun=$("mnM").value;a.dari=$("mnD").value||a.dari;a.sampai=$("mnS").value||a.sampai};
- ["mnJ","mnM"].forEach(i=>$(i).oninput=sync);["mnT","mnD","mnS"].forEach(i=>$(i).onchange=()=>{sync();if(i==="mnT"&&a.tgl){a.dari=ymAdd(a.tgl.slice(0,7),-3)+"-01";a.sampai=lastDay(a.tgl.slice(0,7))}mnRender()});
+ $("mnB").innerHTML=`<div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px;line-height:1.55;margin-bottom:10px">${A.groups.length>1?`<b>${A.groups.length} lembar</b> terbaca (${A.groups.map(g=>esc(g.jilid||g.name)).join(", ")}) · `:""}<b>${np} peserta</b> di file<br>Cocok dengan santri: <b>${all.length}</b>${lu||bl?` · <span style="color:#0b7a5a;font-weight:700">${lu} lulus</span> · <span style="color:#c0392b;font-weight:700">${bl} belum lulus</span>`:""}</div>
+ <div class="row"><div class="f" style="flex:1 1 140px"><label>Rapor periode dari</label><input type="date" id="mnD" value="${A.dari}"></div><div class="f" style="flex:1 1 140px"><label>sampai</label><input type="date" id="mnS" value="${A.sampai}"></div></div>
+ <p class="note" style="margin:6px 0 4px">Nilai masuk ke rapor periode ini. Rapor yang sudah ada hanya diperbarui bagian munaqosyahnya, isian lain tidak berubah.</p>`+
+ A.groups.map((g,gi)=>`<div style="margin-top:14px;padding-top:10px;border-top:2px solid var(--line)"><div class="rh2" style="margin:0 0 4px">${A.groups.length>1?"Lembar "+esc(g.name)+" · ":""}${esc(g.jilid||"Jilid belum terdeteksi")}</div>
+ <div class="note" style="margin-bottom:8px">${g.dg?(g.fallback?"Belum ada santri di kelas Jilid "+g.dg+", jadi dicari di semua kelas.":"Terdeteksi Jilid "+g.dg+", dicocokkan dengan "+g.cand.length+" santri kelas itu."):"Jilid tidak terdeteksi, dicocokkan dengan semua santri."}<br>Aspek: ${g.asp.map(x=>esc(x.n)+(x.min!=null?" ("+fmtN(x.min)+"/"+fmtN(x.max)+")":"")).join(", ")}</div>
+ <div class="row"><div class="f" style="flex:1 1 140px"><label>Jilid yang diuji</label><input data-gf="jilid" data-gi="${gi}" value="${esc(g.jilid)}"></div><div class="f" style="flex:1 1 140px"><label>Tanggal tes</label><input type="date" data-gf="tgl" data-gi="${gi}" value="${esc(g.tgl)}"></div></div>
+ <div style="margin-top:8px"><label>Nama munaqisy</label><input data-gf="mun" data-gi="${gi}" value="${esc(g.mun)}"></div>
+ <div data-gl="${gi}" style="max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:8px">`+g.rows.map(x=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.p.nama)}</b>${x.f.s?chip(x.st):`<span style="color:var(--danger);font-size:13px">belum dipilih, dilewati</span>`}</div><select data-mg="${gi}" data-mi="${x.i}" style="margin-top:6px;width:100%"><option value="">- Lewati / pilih santri -</option>${mnOpts(g,x.i)}</select>${x.f.s?`<div class="note" style="margin-top:4px">${x.mun.map(m=>esc(m.n.split(" ")[0])+" "+(m.v||"-")).join(" · ")}${x.p.ket?"<br>Ket: "+esc(x.p.ket):""}</div>`:""}</div>`).join("")+`</div></div>`).join("")+
+ `<div class="row" style="margin-top:14px"><button type="button" class="f" id="mnGo"${all.length?"":" disabled"}>Impor ${all.length} santri</button><button type="button" class="alt f" id="mnNo">Batal</button></div>`;
+ document.querySelectorAll("[data-gl]").forEach((e,i)=>e.scrollTop=tops[i]||0);$("mn").scrollTop=sy;
  $("mnNo").onclick=()=>{$("mn").hidden=true};
- $("mnL").onchange=e=>{const t=e.target;if(t.dataset.mi==null)return;const top=$("mnL").scrollTop,u=a.sel.indexOf(t.value);if(t.value&&u>=0&&u!==+t.dataset.mi)a.sel[u]="";a.sel[+t.dataset.mi]=t.value;sync();mnRender();$("mnL").scrollTop=top};
- $("mnGo").onclick=async()=>{sync();if(a.sampai<a.dari)return ask("Tanggal akhir periode harus setelah tanggal awal.",{cancel:false});
+ $("mnGo").onclick=async()=>{if(A.sampai<A.dari)return ask("Tanggal akhir periode harus setelah tanggal awal.",{cancel:false});
   const b=$("mnGo");b.disabled=true;b.textContent="Menyimpan...";const out=[];
-  try{for(const x of a.ok){const r=rpNew(x.f.s,a.dari,a.sampai);r.jilidUji=a.jilid;r.munaqisy=a.mun;r.tglMun=a.tgl;r.ketMun=x.p.ket;r.mun=x.mun.map(m=>({...m}));
+  try{for(const g of A.groups)for(const x of g.ok){const r=rpNew(x.f.s,A.dari,A.sampai);r.jilidUji=g.jilid;r.munaqisy=g.mun;r.tglMun=g.tgl;r.ketMun=x.p.ket;r.mun=x.mun.map(m=>({...m}));
     if(x.st)r.hasil=x.st==="Lulus"?"naik":"tidak";
-    out.push({c:x.f.s,r})}
+    out.push({c:x.f.s,r});}
    if(DB){for(let i=0;i<out.length;i+=400){const bt=DB.batch();out.slice(i,i+400).forEach(({c,r})=>{const d={...r};delete d.id;d.upd=today();bt.set(DB.collection("rapor").doc(r.id),d)});await bt.commit()}}
    else{out.forEach(({r})=>{S.rapor=S.rapor.filter(y=>y.id!==r.id);S.rapor.push({...r,upd:today()})});local()}
-   if(out.length)mrSave(out[0].r);
-   try{const al=alLoad();a.ok.forEach(x=>{al[ipN(x.p.nama)]=x.f.s.id});localStorage.setItem(ALK,JSON.stringify(al))}catch(e){}
+   if(out.length)mrSave(out[0].r);A.groups.forEach(g=>{const f=out.find(o=>o.r.jilidUji===g.jilid);if(f)mrSave(f.r)});
+   try{const al=alLoad();all.forEach(x=>{al[ipN(x.p.nama)]=x.f.s.id});localStorage.setItem(ALK,JSON.stringify(al))}catch(e){}
    mnDone(out)}catch(e){$("mn").hidden=true;fail(e)}}}
+$("mnB").addEventListener("input",e=>{const t=e.target,A=MNA;if(!A)return;
+ if(t.id==="mnD"&&t.value)A.dari=t.value;else if(t.id==="mnS"&&t.value)A.sampai=t.value;
+ else if(t.dataset.gf){A.groups[+t.dataset.gi][t.dataset.gf]=t.value}});
+$("mnB").addEventListener("change",e=>{const t=e.target,A=MNA;if(!A||t.dataset.mi==null)return;const g=A.groups[+t.dataset.mg],u=g.sel.indexOf(t.value);
+ if(t.value&&u>=0&&u!==+t.dataset.mi)g.sel[u]="";g.sel[+t.dataset.mi]=t.value;mnRender()});
 function mnDone(out){
  $("mnB").innerHTML=`<p style="font-size:15px;margin:0 0 10px"><b>${out.length} rapor</b> diperbarui dengan nilai munaqosyah.</p><div style="border:1px solid var(--line);border-radius:10px">`+out.map((x,i)=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(x.c.lengkap||x.c.nama)}</b><br><span class="note">${x.r.hasil==="naik"?"Naik jilid":x.r.hasil==="tidak"?"Tidak naik jilid":"Belum ditentukan"}</span></span><button type="button" class="alt" data-mo="${i}" style="flex:none">Buka rapor</button></div>`).join("")+`</div><div class="row" style="margin-top:12px"><button type="button" class="f" id="mnAll">Cetak semua rapor (${out.length})</button><button type="button" class="alt f" id="mnX">Selesai</button></div>`;
  $("mnX").onclick=()=>{$("mn").hidden=true};
- $("mnAll").onclick=()=>{prnGo(out.map(x=>`<section class="pt">${rpHTML(x.c,x.r)}</section>`).join(""),"rapor-munaqosyah-"+slug(MNA.jilid||"jilid")).catch(e=>ask("Gagal: "+e.message,{cancel:false}))};
+ $("mnAll").onclick=()=>{prnGo(out.map(x=>`<section class="pt">${rpHTML(x.c,x.r)}</section>`).join(""),"rapor-munaqosyah-"+slug((MNA.groups.length>1?"gabungan":MNA.groups[0].jilid)||"jilid")).catch(e=>ask("Gagal: "+e.message,{cancel:false}))};
  $("mnB").onclick=e=>{const b=e.target.closest("[data-mo]");if(!b)return;const x=out[+b.dataset.mo];$("mn").hidden=true;S.aktif=x.c.id;render();RPD=JSON.parse(JSON.stringify(x.r));$("rpT").textContent="Rapor - "+(x.c.lengkap||x.c.nama);rpForm();$("rp").hidden=false;$("rp").scrollTop=0}}
 $("mnBtn").onclick=()=>$("mnFile").click();
 $("mnFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
- try{const m=mnParse(await xlsxCells(await f.arrayBuffer()));
-  if(!m||!m.people.length)return ask("Format file tidak dikenali. Pastikan ada kolom NAMA (kolom B), kolom nilai per aspek, dan kolom JUMLAH/KET.",{cancel:false});
-  const tg=m.tgl||today(),ym=tg.slice(0,7);
-  MNA={...m,tgl:m.tgl,dari:ymAdd(ym,-3)+"-01",sampai:lastDay(ym)};mnPrep(MNA);mnRender();$("mn").hidden=false;$("mn").scrollTop=0}catch(x){ask("Gagal membaca file: "+((x&&x.message)||x),{cancel:false})}};
+ try{const gs=[];for(const sh of await xlsxBook(await f.arrayBuffer())){const g=mnParse(sh.cells);if(g&&g.people.length)gs.push({...g,name:sh.name})}
+  if(!gs.length)return ask("Format file tidak dikenali. Pastikan ada kolom NAMA (kolom B), kolom nilai per aspek, dan kolom JUMLAH/KET di salah satu lembar.",{cancel:false});
+  const tg=gs.map(g=>g.tgl).find(x=>x)||today(),ym=tg.slice(0,7);
+  MNA={dari:ymAdd(ym,-3)+"-01",sampai:lastDay(ym),groups:gs};gs.forEach(mnPrep);mnRender();$("mn").hidden=false;$("mn").scrollTop=0}catch(x){ask("Gagal membaca file: "+((x&&x.message)||x),{cancel:false})}};
 
 </script>
 <script>
