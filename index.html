@@ -54,6 +54,15 @@ button.ed:hover{background:var(--soft);filter:none}
 .tab{flex:1 0 auto;padding:9px 16px;font-size:14px;background:transparent;color:var(--mute);border:0;border-radius:999px;box-shadow:none;white-space:nowrap}
 .tab:hover{background:var(--soft);color:var(--green);filter:none}
 .tab.on{background:var(--btn);color:#fff;box-shadow:0 4px 12px -4px var(--btnsh)}
+.slist{display:block}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;white-space:normal;background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:600;border-radius:12px;padding:12px 14px;box-shadow:none;margin:0 0 6px}
+.srow:hover{background:var(--soft);filter:none}
+.srow.on{background:var(--btnc);color:#fff;border-color:var(--btnc)}
+.srow.warn{border-color:#e6b9b5;color:var(--danger)}.srow.warn.on{background:#d93636;color:#fff;border-color:#d93636}
+.srow .cv{flex:none;transition:transform .15s}.srow.on .cv{transform:rotate(180deg)}
+#dtl{margin:2px 0 12px 6px;padding-left:8px;border-left:3px solid var(--line)}
+#dtl .card{margin-bottom:10px}
+.rwy{margin-top:6px;font-size:13px}.rwy summary{cursor:pointer;color:var(--muted,#6b7280);padding:2px 0}.rwy .rl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
 .chip{white-space:nowrap;background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:600;border-radius:999px;box-shadow:none}
 .chip:hover{background:var(--soft);filter:none}
@@ -262,7 +271,8 @@ body.printing::before,body.printing::after{display:none!important}
 </section>
 
 <section id="t3" hidden>
-<div class="card"><div id="chips" class="chips"></div><p id="kosong" class="empty" style="margin:0">Belum ada santri di kelas ini. Daftarkan dulu di tab Pendaftaran (atau hubungi admin).</p></div>
+<div class="card"><div id="chips" class="slist"></div><p id="kosong" class="empty" style="margin:0">Belum ada santri di kelas ini. Daftarkan dulu di tab Pendaftaran (atau hubungi admin).</p></div>
+<div id="dtl">
 <div class="card" id="modeBar" hidden><div class="row"><button id="modeT" class="chip f on" style="padding:10px">Tilawati</button><button id="modeF" class="chip f" style="padding:10px">Tahfiz</button></div></div>
 <div id="main" hidden>
 <div class="card"><h2 class="sec" id="judul" style="margin:0"></h2><p class="note" id="jKelas"></p><p class="note" id="jBio" style="margin-top:0"></p>
@@ -303,6 +313,7 @@ body.printing::before,body.printing::after{display:none!important}
 <p id="tfErr" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <button id="tfSimpan" style="margin-top:8px;width:100%">Simpan setoran</button></div>
 <div class="card"><h2 class="sec">Riwayat tahfiz</h2><div id="tfList"></div></div>
+</div>
 </div>
 <div class="card" id="nCard" hidden><div class="top"><h2 class="sec" id="nTitle"></h2><input type="month" id="bulan" aria-label="Bulan" style="width:auto"></div>
 <div style="overflow-x:auto"><table><thead><tr><th>Nama</th><th>Posisi</th><th>Setoran</th><th>Nilai</th></tr></thead><tbody id="nRk"></tbody></table></div>
@@ -437,7 +448,7 @@ function render(){
  if(!v.some(s=>s.id===S.aktif))S.aktif=v[0]?v[0].id:null;
  r1();r2();r3();rAk();if(TAB===6)kR();
 }
-const OPEN={};let TM="t",TL=0,rawT=[],rawK=[],rawKA=null,KSUB=false,KB=today().slice(0,7),SL=0,TS=null,rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
+let PO=false;const OPEN={};let TM="t",TL=0,rawT=[],rawK=[],rawKA=null,KSUB=false,KB=today().slice(0,7),SL=0,TS=null,rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
 function r1(){
  $("undoNaik").hidden=!S.naik||!isAdm();uzR();pvR();
  const kopt='<option value="">Semua kelas</option>'+[...new Set(S.santri.map(kl))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("");
@@ -455,13 +466,15 @@ function r2(){
 const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
  $("pAll").hidden=!ok||!v.some(canS);
  $("pInfo").textContent=ok?new Date(t+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"Ngaji hanya Senin sampai Jumat. Pilih tanggal hari kerja.";
- $("pList").innerHTML=!ok?"":v.length?v.map(s=>{const p=pget(s.id,t);return `<div class="ent"><b>${esc(s.nama)}</b><div class="row" style="margin-top:4px">${ST.map(x=>`<button class="chip pb ${x}${p&&p.st===x?" on":""}" data-s="${s.id}" data-v="${x}"${canS(s)?"":" disabled"}>${x}</button>`).join("")}</div></div>`}).join(""):'<div class="empty">Belum ada santri. Daftarkan dulu di tab Pendaftaran.</div>';
+ $("pList").innerHTML=!ok?"":v.length?v.map(s=>{const p=pget(s.id,t);const rw=S.pres.filter(q=>q.sid===s.id&&q.tgl.startsWith(BL)).sort((a,b)=>a.tgl.localeCompare(b.tgl));return `<div class="ent"><b>${esc(s.nama)}</b><div class="row" style="margin-top:4px">${ST.map(x=>`<button class="chip pb ${x}${p&&p.st===x?" on":""}" data-s="${s.id}" data-v="${x}"${canS(s)?"":" disabled"}>${x}</button>`).join("")}</div><details class="rwy" data-rw="${s.id}"${OPEN["rw"+s.id]?" open":""}><summary>Riwayat ${esc(bulanTxt(BL))} (${rw.length} hari)</summary><div class="rl">${rw.length?rw.map(q=>`<span class="tag">${+q.tgl.slice(8)} · ${esc(q.st)}</span>`).join(""):'<span class="note" style="margin:0">Belum ada catatan.</span>'}</div></details></div>`}).join(""):'<div class="empty">Belum ada santri. Daftarkan dulu di tab Pendaftaran.</div>';
  $("pTitle").textContent="Rekap kehadiran - "+bulanTxt(BL);
  $("pRk").innerHTML=S.santri.filter(s=>!KF||kelasBulan(s,BL).has(KF)).map(s=>`<tr><td>${esc(s.nama)}</td>${ST.map(x=>`<td>${S.pres.filter(p=>p.sid===s.id&&p.tgl.startsWith(BL)&&p.st===x&&(!KF||kelasPada(s,p.tgl)===KF)).length}</td>`).join("")}</tr>`).join("");
 }
 function r3(){
- const c=cur(),v=vis();
- $("chips").innerHTML=v.map(s=>{const w=low(avg(s.entri));return `<button class="chip${s.id===S.aktif?" on":""}${w?" warn":""}" data-id="${s.id}">${w?"⚠ ":""}${esc(s.nama)}</button>`}).join("");
+ const v=vis(),c=PO?cur():null;
+ $("t3").appendChild($("dtl"));
+ $("chips").innerHTML=v.map(s=>{const w=low(avg(s.entri)),on=PO&&s.id===S.aktif;return `<div data-w="${s.id}"><button class="srow${on?" on":""}${w?" warn":""}" data-id="${s.id}" aria-expanded="${on}"><span>${w?"⚠ ":""}${esc(s.nama)}</span><span class="cv">▾</span></button></div>`}).join("");
+ {const ow=PO&&c?$("chips").querySelector('[data-w="'+c.id+'"]'):null;if(ow)ow.appendChild($("dtl"))}
  const vt=v.filter(s=>!isQ(s)),vq=v.filter(isQ),wc=wk(today());
  $("kosong").hidden=!!v.length;$("main").hidden=!c||!!(c.tahfiz&&TM==="f");$("nCard").hidden=!S.santri.some(s=>!isQ(s)&&(!KF||kelasBulan(s,BL).has(KF)));$("qCard").hidden=!vq.length;
  $("qTitle").textContent="Setoran TTO - minggu "+wkTxt(wc);
@@ -854,7 +867,8 @@ async function setP(sid,t,v){const id=t+"_"+sid,c=pget(sid,t),same=c&&c.st===v;
  try{if(DB){if(same)await DB.collection("presensi").doc(id).delete();else await DB.collection("presensi").doc(id).set({sid,tgl:t,st:v})}
  else{S.pres=S.pres.filter(p=>p.id!==id);if(!same)S.pres.push({id,sid,tgl:t,st:v});local();render()}}catch(e){fail(e)}}
 
-$("chips").onclick=e=>{const b=e.target.closest("[data-id]");if(b){S.aktif=b.dataset.id;render()}};
+$("pList").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-rw]");if(d)OPEN["rw"+d.dataset.rw]=d.open},true);
+$("chips").onclick=e=>{const b=e.target.closest(".srow[data-id]");if(!b)return;const id=b.dataset.id;if(PO&&S.aktif===id)PO=false;else{S.aktif=id;PO=true}render();const r=$("chips").querySelector('[data-w="'+id+'"]');if(r&&PO)r.scrollIntoView({block:"start",behavior:"smooth"})};
 $("simpan").onclick=async()=>{
  const c=cur();if(!c)return;const n=String(nilaiFor(SL,pgOf($("hal").value,$("hal2").value))),t=$("tgl").value||today();
  if(!$("hal").value){$("err").textContent="Isi halaman awal (dari).";return}
