@@ -1082,7 +1082,7 @@ $("kXls").onclick=()=>{if(!canFv())return;try{const d=xDataK();xDl(xlsx(d),d.fil
 $("kPdf").onclick=()=>{if(!canFv())return;xPrint(xDataK()).catch(xErr)};
 
 /* ===== RAPOR SANTRI ===== */
-const RPDEF={hafal:["Doa-doa harian","Bacaan sholat","Hafalan surat pendek","Menulis huruf Arab"],sikap:["Kedisiplinan","Adab dan akhlak","Kerapian","Tanggung jawab"],mun:["Fashohah","Tajwid","GM (Ghorib dan Musykilat)","SL (Suara dan Lagu)"]};
+const RPDEF={hafal:["Doa-doa harian","Bacaan sholat","Hafalan surat pendek","Menulis huruf Arab"],sikap:["Kedisiplinan","Adab dan akhlak","Kerapian","Tanggung jawab"],mun:["Fashohah","Tajwid","Ghorib dan Musykilat","Suara dan Lagu"]};
 const RPT={hafal:"Hafalan dan praktik",sikap:"Sikap dan akhlak",mun:"Nilai munaqosyah"};
 let RPD=null;
 const lastDay=ym=>{const [y,m]=ym.split("-").map(Number);return ym+"-"+pad(new Date(y,m,0).getDate())};
@@ -1315,7 +1315,8 @@ $("ipFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
 /* ===== IMPOR NILAI MUNAQOSYAH DARI EXCEL ===== */
 const BLN={januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12};
 const mnTitle=t=>String(t).toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
-const MNAMA={GM:"GM (Ghorib dan Musykilat)",SL:"SL (Suara dan Lagu)"};
+const MSTD=["Fashohah","Tajwid","Ghorib dan Musykilat","Suara dan Lagu"];
+const MKEY={FASHOHAH:0,FS:0,TAJWID:1,TJ:1,GM:2,GHORIB:2,GHORIBDANMUSYKILAT:2,GHORIBMUSYKILAT:2,SL:3,SUARADANLAGU:3,SUARALAGU:3};
 function mnParse(cells){
  const rs=Object.keys(cells).map(Number).sort((a,b)=>a-b);
  const txt=(r,c)=>{const v=(cells[r]||{})[c];return v==null?"":String(v).replace(/ /g," ").trim()};
@@ -1327,7 +1328,7 @@ function mnParse(cells){
   if(!h||h==="JILID")continue;
   if(h.startsWith("JUMLAH")){jum=c;continue}
   if(h==="KET"||h==="KETERANGAN"){ket=c;continue}
-  asp.push({c,n:MNAMA[h]||mnTitle(txt(hr,c)),min:null,max:null})}
+  asp.push({c,k:MKEY[h],n:mnTitle(txt(hr,c)),min:null,max:null})}
  const rg=/^(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)$/;
  const rr=hr+1,isRange=!txt(rr,1)||/^nama$/i.test(txt(rr,1));
  if(isRange)asp.forEach(a=>{const m=rg.exec(txt(rr,a.c));if(m){const x=+m[1].replace(",","."),y=+m[2].replace(",",".");a.min=Math.min(x,y);a.max=Math.max(x,y)}});
@@ -1336,44 +1337,48 @@ function mnParse(cells){
   const v=asp.map(a=>{const x=(cells[r]||{})[a.c];return x==null||x===""?"":(typeof x==="number"?x:String(x).trim())});
   const sj=jum>=0?txt(r,jum):"";
   people.push({nama:nm,v,st:/belum|tidak/i.test(sj)?"Belum Lulus":/lulus/i.test(sj)?"Lulus":"",ket:ket>=0?txt(r,ket):""})}
- const keep=asp.map((a,i)=>a.min!=null||a.max!=null||people.some(p=>p.v[i]!==""));
- const A=asp.filter((a,i)=>keep[i]);people.forEach(p=>p.v=p.v.filter((x,i)=>keep[i]));
+ const used=new Set(),A=[],cols=[];
+ MSTD.forEach((nm,k)=>{const i=asp.findIndex(a=>a.k===k);if(i>=0)used.add(i);A.push({n:nm,min:i>=0?asp[i].min:null,max:i>=0?asp[i].max:null});cols.push(i)});
+ asp.forEach((a,i)=>{if(!used.has(i)&&(a.min!=null||a.max!=null||people.some(p=>p.v[i]!==""))){A.push({n:a.n,min:a.min,max:a.max});cols.push(i)}});
+ people.forEach(p=>{p.v=cols.map(i=>i>=0?p.v[i]:"")});
  let jilid="",mun="",tgl="";
  for(const r of rs){for(const c of Object.keys(cells[r]).map(Number)){const t=txt(r,c);if(!t)continue;
    if(r<hr){if(!jilid&&/^(tilawati|jilid)\s*\d+/i.test(t))jilid=mnTitle(t);const m=/munaqisy\s*:\s*(.*)$/i.exec(t);if(m&&m[1].trim())mun=m[1].trim()}
    const d=new RegExp("(\\d{1,2})\\s+("+Object.keys(BLN).join("|")+")\\s+(\\d{4})","i").exec(t);if(d&&!tgl)tgl=d[3]+"-"+pad(BLN[d[2].toLowerCase()])+"-"+pad(+d[1])}}
  if(!mun){for(const r of rs){if(r<=hr)continue;for(const c of Object.keys(cells[r]).map(Number)){const t=txt(r,c),m=/^\((.+)\)$/.exec(t);if(m)mun=m[1].trim()}}}
  return {jilid,mun,tgl,asp:A.map(a=>({n:a.n,min:a.min,max:a.max})),people}}
-function mnFind(name){
- const ipn=ipN,n=ipn(name),sn=S.santri.map(s=>({s,n:ipn(s.nama),l:ipn(s.lengkap||"")}));
- const sub=(a,b)=>{if(!a||!b)return false;const x=a.split(" "),y=b.split(" "),[p,q]=x.length<=y.length?[x,y]:[y,x];return p.length>=2&&p.every(w=>q.includes(w))};
- let m=sn.filter(x=>x.l&&x.l===n),fz=false;
- if(!m.length)m=sn.filter(x=>x.n===n);
- if(!m.length){m=sn.filter(x=>sub(n,x.l));if(!m.length)m=sn.filter(x=>sub(n,x.n));fz=m.length===1}
- if(m.length!==1)return {un:m.length>1?"nama ganda di aplikasi":"tidak ada di aplikasi"};
- const s=m[0].s;if(!canS(s))return {un:"bukan santri kelas Anda"};
- return {s,fz}}
-let MNA=null;
+const lev=(a,b)=>{const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]};
+const rat=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length);
+function simS(a,b){if(!a||!b)return 0;let s=rat(a,b);const x=a.split(" "),y=b.split(" "),[p,q]=x.length<=y.length?[x,y]:[y,x];
+ if(p.every(w=>q.some(z=>z===w||(w.length>3&&rat(w,z)>=.75))))s=Math.max(s,.9);return s}
+const mnDig=t=>(String(t).match(/\d+/)||[])[0];
+function mnPrep(a){const dg=mnDig(a.jilid),ref=a.tgl||today(),all=S.santri.filter(canS);
+ let c=dg?all.filter(s=>[kl(s),kelasPada(s,ref)].some(k=>mnDig(k)===dg&&!/tto/i.test(k))):[];
+ a.fallback=!c.length;if(a.fallback)c=all;a.cand=c;a.dg=dg;
+ const sc=a.people.map(p=>{const n=ipN(p.nama);return c.map(s=>({s,v:Math.max(simS(n,ipN(s.lengkap||"")),simS(n,ipN(s.nama)))})).sort((x,y)=>y.v-x.v)});
+ a.sc=sc;a.sel=a.people.map(()=>"");const used=new Set(),pairs=[];
+ sc.forEach((l,i)=>l.forEach(x=>{if(x.v>=.6)pairs.push([x.v,i,x.s.id])}));pairs.sort((x,y)=>y[0]-x[0]);
+ pairs.forEach(([v,i,id])=>{if(!a.sel[i]&&!used.has(id)){a.sel[i]=id;used.add(id)}})}
 function mnBuild(){const a=MNA;
- a.rows=a.people.map(p=>{const f=mnFind(p.nama),r=f.s?{...rpNew(f.s,a.dari,a.sampai)}:null;
-  let res={p,f};
-  if(f.s){const mun=a.asp.map((x,i)=>({n:x.n,v:p.v[i]===""?"":String(p.v[i]),min:x.min==null?"":String(x.min),max:x.max==null?"":String(x.max)}));
-   const e=munEval({mun});res.mun=mun;res.st=p.st||e.all;res.sum=e.n?e.sum:null}
+ a.rows=a.people.map((p,i)=>{const s=S.santri.find(x=>x.id===a.sel[i]),m=a.sc[i].find(x=>x.s===s),res={p,i,f:{s,sc:m?m.v:0}};
+  if(s){const mun=a.asp.map((x,k)=>({n:x.n,v:p.v[k]===""?"":String(p.v[k]),min:x.min==null?"":String(x.min),max:x.max==null?"":String(x.max)}));
+   const e=munEval({mun});res.mun=mun;res.st=p.st||e.all}
   return res});
  a.ok=a.rows.filter(x=>x.f.s)}
 function mnRender(){const a=MNA;mnBuild();
  const lu=a.ok.filter(x=>x.st==="Lulus").length,bl=a.ok.filter(x=>x.st==="Belum Lulus").length;
  const chip=s=>s==="Lulus"?'<span style="background:#dff3ea;color:#0b5a47;border-radius:99px;padding:2px 10px;font-weight:700;font-size:13px">Lulus</span>':s?'<span style="background:#fdecec;color:#a02020;border-radius:99px;padding:2px 10px;font-weight:700;font-size:13px">Belum Lulus</span>':'<span class="note">-</span>';
- $("mnB").innerHTML=`<div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px;line-height:1.55;margin-bottom:10px"><b>${a.people.length} peserta</b> di file · aspek: ${a.asp.map(x=>esc(x.n)+(x.min!=null?" ("+fmtN(x.min)+"–"+fmtN(x.max)+")":"")).join(", ")||"-"}<br>Cocok dengan santri: <b>${a.ok.length}</b>${lu||bl?` · <span style="color:#0b7a5a;font-weight:700">${lu} lulus</span> · <span style="color:#c0392b;font-weight:700">${bl} belum lulus</span>`:""}</div>
+ $("mnB").innerHTML=`<div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px;line-height:1.55;margin-bottom:10px"><b>${a.people.length} peserta</b> di file · aspek: ${a.asp.map(x=>esc(x.n)+(x.min!=null?" ("+fmtN(x.min)+"–"+fmtN(x.max)+")":"")).join(", ")||"-"}<br>${a.dg?(a.fallback?'<span style="color:var(--danger)">Terdeteksi Jilid '+a.dg+', tapi belum ada santri di kelas itu, jadi dicari di semua kelas.</span>':'Terdeteksi <b>Jilid '+a.dg+'</b>, nama dicocokkan dengan '+a.cand.length+' santri kelas itu.'):'Jilid tidak terdeteksi dari judul file, nama dicocokkan dengan semua santri.'}<br>Cocok dengan santri: <b>${a.ok.length}</b>${lu||bl?` · <span style="color:#0b7a5a;font-weight:700">${lu} lulus</span> · <span style="color:#c0392b;font-weight:700">${bl} belum lulus</span>`:""}</div>
  <div class="row"><div class="f" style="flex:1 1 140px"><label>Jilid yang diuji</label><input id="mnJ" value="${esc(a.jilid)}"></div><div class="f" style="flex:1 1 140px"><label>Tanggal tes</label><input type="date" id="mnT" value="${esc(a.tgl)}"></div></div>
  <div style="margin-top:8px"><label>Nama munaqisy</label><input id="mnM" value="${esc(a.mun)}"></div>
  <div class="row" style="margin-top:8px"><div class="f" style="flex:1 1 140px"><label>Rapor periode dari</label><input type="date" id="mnD" value="${a.dari}"></div><div class="f" style="flex:1 1 140px"><label>sampai</label><input type="date" id="mnS" value="${a.sampai}"></div></div>
  <p class="note" style="margin:6px 0 10px">Nilai masuk ke rapor periode ini. Rapor yang sudah ada hanya diperbarui bagian munaqosyahnya, isian lain tidak berubah.</p>
- <div style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px">`+a.rows.map(x=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px;${x.f.s?"":"opacity:.6"}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.p.nama)}</b>${x.f.s?chip(x.st):`<span style="color:var(--danger);font-size:13px">${esc(x.f.un)}, dilewati</span>`}</div>${x.f.s?`<div class="note" style="margin-top:2px">${x.f.fz?"Cocok dengan: "+esc(x.f.s.lengkap||x.f.s.nama)+" · ":""}${x.mun.map(m=>esc(m.n.split(" ")[0])+" "+(m.v||"-")).join(" · ")}${x.p.ket?"<br>Ket: "+esc(x.p.ket):""}</div>`:""}</div>`).join("")+`</div>
+ <div id="mnL" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px">`+a.rows.map(x=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.p.nama)}</b>${x.f.s?chip(x.st):`<span style="color:var(--danger);font-size:13px">belum dipilih, dilewati</span>`}</div><select data-mi="${x.i}" style="margin-top:6px;width:100%"><option value="">- Lewati / pilih santri -</option>${a.sc[x.i].map(m=>`<option value="${esc(m.s.id)}"${m.s.id===a.sel[x.i]?" selected":""}>${esc((m.s.lengkap||m.s.nama)+(m.s.lengkap?" ("+m.s.nama+")":""))} · ${Math.round(m.v*100)}%</option>`).join("")}</select>${x.f.s?`<div class="note" style="margin-top:4px">${x.mun.map(m=>esc(m.n.split(" ")[0])+" "+(m.v||"-")).join(" · ")}${x.p.ket?"<br>Ket: "+esc(x.p.ket):""}</div>`:""}</div>`).join("")+`</div>
  <div class="row" style="margin-top:12px"><button type="button" class="f" id="mnGo"${a.ok.length?"":" disabled"}>Impor ${a.ok.length} santri</button><button type="button" class="alt f" id="mnNo">Batal</button></div>`;
  const sync=()=>{a.jilid=$("mnJ").value;a.tgl=$("mnT").value;a.mun=$("mnM").value;a.dari=$("mnD").value||a.dari;a.sampai=$("mnS").value||a.sampai};
  ["mnJ","mnM"].forEach(i=>$(i).oninput=sync);["mnT","mnD","mnS"].forEach(i=>$(i).onchange=()=>{sync();if(i==="mnT"&&a.tgl){a.dari=ymAdd(a.tgl.slice(0,7),-3)+"-01";a.sampai=lastDay(a.tgl.slice(0,7))}mnRender()});
  $("mnNo").onclick=()=>{$("mn").hidden=true};
+ $("mnL").onchange=e=>{const t=e.target;if(t.dataset.mi==null)return;const top=$("mnL").scrollTop,u=a.sel.indexOf(t.value);if(t.value&&u>=0&&u!==+t.dataset.mi)a.sel[u]="";a.sel[+t.dataset.mi]=t.value;sync();mnRender();$("mnL").scrollTop=top};
  $("mnGo").onclick=async()=>{sync();if(a.sampai<a.dari)return ask("Tanggal akhir periode harus setelah tanggal awal.",{cancel:false});
   const b=$("mnGo");b.disabled=true;b.textContent="Menyimpan...";const out=[];
   try{for(const x of a.ok){const r=rpNew(x.f.s,a.dari,a.sampai);r.jilidUji=a.jilid;r.munaqisy=a.mun;r.tglMun=a.tgl;r.ketMun=x.p.ket;r.mun=x.mun.map(m=>({...m}));
@@ -1393,7 +1398,7 @@ $("mnFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
  try{const m=mnParse(await xlsxCells(await f.arrayBuffer()));
   if(!m||!m.people.length)return ask("Format file tidak dikenali. Pastikan ada kolom NAMA (kolom B), kolom nilai per aspek, dan kolom JUMLAH/KET.",{cancel:false});
   const tg=m.tgl||today(),ym=tg.slice(0,7);
-  MNA={...m,tgl:m.tgl,dari:ymAdd(ym,-3)+"-01",sampai:lastDay(ym)};mnRender();$("mn").hidden=false;$("mn").scrollTop=0}catch(x){ask("Gagal membaca file: "+((x&&x.message)||x),{cancel:false})}};
+  MNA={...m,tgl:m.tgl,dari:ymAdd(ym,-3)+"-01",sampai:lastDay(ym)};mnPrep(MNA);mnRender();$("mn").hidden=false;$("mn").scrollTop=0}catch(x){ask("Gagal membaca file: "+((x&&x.message)||x),{cancel:false})}};
 
 </script>
 <script>
