@@ -220,7 +220,6 @@ body.printing::before,body.printing::after{display:none!important}
 <div class="row" style="margin-bottom:10px"><button id="naik" class="f">Naik kelas</button><button id="undoNaik" class="alt f" hidden>Batalkan kenaikan terakhir</button></div>
 <div id="sList"></div></div>
 
-<div class="card"><h2 class="sec">Cadangan data</h2><p class="note" style="margin:0 0 8px">Menyalin seluruh data sebagai teks untuk disimpan di catatan atau WhatsApp.</p><div class="row"><button class="alt f" id="salin">Salin cadangan</button><button class="alt f" id="pulih">Pulihkan</button></div></div>
 </section>
 
 <section id="t5" hidden>
@@ -250,7 +249,7 @@ body.printing::before,body.printing::after{display:none!important}
 <p id="kErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <button id="kSimpan" style="width:100%;margin-top:8px">Simpan transaksi</button></div>
 <div id="kTabel"></div>
-<div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kXls">Unduh Excel</button><button class="alt f" id="kPdf">Cetak / PDF</button><button class="alt f" id="kAwal">Atur saldo awal</button><button class="alt f" id="kImp">Impor data Excel</button></div><input type="file" id="kFile" accept=".json,application/json,text/plain" hidden></div>
+<div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kXls">Unduh Excel</button><button class="alt f" id="kPdf">Cetak / PDF</button><button class="alt f" id="kAwal">Atur saldo awal</button></div></div>
 </section>
 
 <section id="t2" hidden>
@@ -260,7 +259,6 @@ body.printing::before,body.printing::after{display:none!important}
 <div id="pList"></div></div>
 <div class="card"><div class="top"><h2 class="sec" id="pTitle"></h2><input type="month" id="pbulan" aria-label="Bulan" style="width:auto"></div>
 <div style="overflow-x:auto"><table><thead><tr><th>Nama</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th></tr></thead><tbody id="pRk"></tbody></table></div></div>
-<div class="card" id="ipCard" hidden><h2 class="sec">Impor presensi dari Excel</h2><p class="note" style="margin:0 0 8px">Khusus admin. Untuk memasukkan data presensi bulan lalu dari file Excel (kolom B nama, baris tanggal, TRUE = hadir). Ada pratinjau sebelum data disimpan.</p><button class="alt" id="ipBtn" style="width:100%">Pilih file Excel presensi</button><input type="file" id="ipFile" accept=".xlsx" hidden></div>
 </section>
 
 <section id="t3" hidden>
@@ -356,9 +354,8 @@ body.printing::before,body.printing::after{display:none!important}
 <div id="dlg" class="ov" hidden><div class="card" style="max-width:360px;width:100%;margin:0"><p id="dMsg" style="margin-top:0;white-space:pre-line"></p><input id="dIn" style="margin-bottom:10px"><div class="row"><button id="dOk" class="f">OK</button><button id="dNo" class="alt f">Batal</button></div></div></div>
 <div id="ig" class="igv" hidden><div class="igbar"><div class="igtop"><span id="igMsg"></span><button id="igClose" type="button">Tutup</button></div><div class="igact"><button id="igCopy" type="button">Salin gambar</button><button id="igShare" type="button">Bagikan ke WhatsApp</button></div></div><img id="igImg" alt="Laporan keuangan bulan ini"></div>
 <div id="rp" class="ov" hidden style="align-items:flex-start"><div class="card" style="max-width:640px;width:100%;margin:0 auto"><div class="top" style="align-items:center"><h2 class="sec" id="rpT"></h2><button type="button" class="alt" id="rpX" style="flex:none">Tutup</button></div><div id="rpB"></div></div></div>
-<div id="ip" class="ov" hidden style="align-items:flex-start"><div class="card" style="max-width:540px;width:100%;margin:0 auto"><h2 class="sec">Impor presensi dari Excel</h2><div id="ipB"></div></div></div>
 <div id="mn" class="ov" hidden style="align-items:flex-start"><div class="card" style="max-width:580px;width:100%;margin:0 auto"><h2 class="sec">Impor nilai munaqosyah</h2><div id="mnB"></div></div></div>
-<div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpPick" class="alt f" hidden>Pilih file</button><input type="file" id="cpFile" accept=".json,.txt,application/json,text/plain" hidden><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
+<div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
 
 <script>
 const KEY="tilawati-v1";
@@ -413,9 +410,8 @@ function ask(msg,o={}){const input=o.input===undefined?null:o.input;return new P
  if(input!==null)i.focus();
  const done=v=>{$("dlg").hidden=true;res(v)};
  $("dOk").onclick=()=>done(input===null?true:i.value);$("dNo").onclick=()=>done(input===null?false:null)})}
-let RS=false;
-function copyBox(title,text){RS=false;$("cpWa").hidden=true;$("cpPick").hidden=true;$("cpX").readOnly=true;$("cpCopy").textContent="Salin";$("cpT").textContent=title;$("cpX").value=text;$("cpMsg").textContent="";$("cp").hidden=false;$("cpX").focus();$("cpX").select()}
-$("cpCopy").onclick=async()=>{if(RS){doRestore();return}const x=$("cpX");x.focus();x.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+function copyBox(title,text){$("cpWa").hidden=true;$("cpX").readOnly=true;$("cpCopy").textContent="Salin";$("cpT").textContent=title;$("cpX").value=text;$("cpMsg").textContent="";$("cp").hidden=false;$("cpX").focus();$("cpX").select()}
+$("cpCopy").onclick=async()=>{const x=$("cpX");x.focus();x.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}
  if(!ok){try{await navigator.clipboard.writeText(x.value);ok=true}catch(e){}}
  $("cpMsg").textContent=ok?"Tersalin. Tempel di WhatsApp atau catatan.":"Belum bisa menyalin otomatis. Tekan lama teks di atas lalu pilih Salin."};
 $("cpClose").onclick=()=>{$("cp").hidden=true};
@@ -455,7 +451,7 @@ function r1(){
   return `<details class="grp" data-g="${esc(k)}"${OPEN[k]===false&&!act?"":" open"}><summary>${esc(k)} <span class="tag">${L.length} santri</span></summary>${L.map((s,i)=>`<div class="ent top" data-sd="${s.id}" style="align-items:center;cursor:pointer"><span>${i+1}. <b>${esc(s.nama)}</b>${s.tahfiz?' <span class="tag">Tahfiz</span>':""}${s.wali||s.hp?`<br><span class="note">${esc(s.wali||"")}${s.wali&&s.hp?" · ":""}${s.hp?`<a href="https://wa.me/${waNum(s.hp)}" target="_blank" rel="noopener">${esc(s.hp)}</a>`:""}</span>`:""}</span><span class="note" style="font-size:22px">›</span></div>`).join("")}</details>`}).join("");
 }
 function r2(){
- $("ipCard").hidden=!isAdm();const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
+const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,t)===KF);
  $("pAll").hidden=!ok||!v.some(canS);
  $("pInfo").textContent=ok?new Date(t+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"Ngaji hanya Senin sampai Jumat. Pilih tanggal hari kerja.";
  $("pList").innerHTML=!ok?"":v.length?v.map(s=>{const p=pget(s.id,t);return `<div class="ent"><b>${esc(s.nama)}</b><div class="row" style="margin-top:4px">${ST.map(x=>`<button class="chip pb ${x}${p&&p.st===x?" on":""}" data-s="${s.id}" data-v="${x}"${canS(s)?"":" disabled"}>${x}</button>`).join("")}</div></div>`}).join(""):'<div class="empty">Belum ada santri. Daftarkan dulu di tab Pendaftaran.</div>';
@@ -561,17 +557,6 @@ $("undoNaik").onclick=async()=>{const nv=S.naik;if(!nv)return;
   if(DB)await DB.collection("meta").doc("naik").delete();else{S.naik=null;local()}}catch(e){return fail(e)}
  TS=null;render();ask(n+" santri dikembalikan ke kelas sebelumnya.",{cancel:false});
 };
-async function doRestore(){try{const o=JSON.parse($("cpX").value);if(!Array.isArray(o.santri))throw 0;
-  if(DB){$("cpMsg").textContent="Mengimpor, mohon tunggu...";$("cpCopy").disabled=true;
-   try{for(const s of o.santri){await DB.collection("santri").doc(s.id).set(sdoc(s));for(const x of (s.entri||[]))await DB.collection("setoran").doc(x.id).set({sid:s.id,tgl:x.tgl,jilid:x.jilid,hal:x.hal||"",hal2:x.hal2||x.hal||"",status:x.status||"Lanjut",nilai:x.nilai==null?"":x.nilai,salah:x.salah==null?"":x.salah,cat:x.cat||""})}
-   for(const p of (o.pres||[]))await DB.collection("presensi").doc(p.id).set({sid:p.sid,tgl:p.tgl,st:p.st});
-   for(const x of (o.tf||[]))await DB.collection("tahfiz").doc(x.id).set({sid:x.sid,tgl:x.tgl,si:x.si,surat:x.surat||"",a1:x.a1,a2:x.a2,status:x.status,nilai:x.nilai,salah:x.salah||0,cat:x.cat||""});
-   for(const c of (o.sert||[]))await DB.collection("sertifikasi").doc(c.id).set({sid:c.sid,juz:String(c.juz),cek:!!c.cek,ket:c.ket||""})}
-   finally{$("cpCopy").disabled=false}
-   $("cp").hidden=true;ask("Impor selesai.",{cancel:false});return}S.santri=o.santri;S.pres=o.pres||[];S.sert=o.sert||[];S.tf=o.tf||[];S.naik=o.naik||null;S.aktif=null;local();render();$("cp").hidden=true;ask("Cadangan berhasil dipulihkan.",{cancel:false})}catch(e){$("cpMsg").textContent="Teks cadangan tidak valid."}}
-$("pulih").onclick=()=>{RS=true;$("cpPick").hidden=false;$("cpT").textContent="Pulihkan cadangan";$("cpX").readOnly=false;$("cpX").value="";$("cpMsg").textContent="Tempel teks cadangan, lalu tekan Pulihkan.";$("cpCopy").textContent="Pulihkan";$("cp").hidden=false;$("cpX").focus()};
-$("cpPick").onclick=()=>$("cpFile").click();
-$("cpFile").onchange=async e=>{const f=e.target.files[0];if(f){$("cpX").value=await f.text();$("cpMsg").textContent="File terbaca. Tekan Pulihkan."}e.target.value=""};
 $("wList").onclick=async e=>{const b=e.target.closest("[data-wdone]");if(!b)return;
  const c=cur(),x=c&&c.entri.find(y=>y.id===b.dataset.wdone);
  if(!x||!(await ask("Hilangkan "+x.jilid+" hal. "+hr(x)+" dari daftar perlu dipelajari?",{ok:"Hilangkan"})))return;
@@ -731,7 +716,7 @@ function kLap(A,B){
 }
 function kR(){
  $("kBulan").value=KB;
- const ed=canF();$("kForm").hidden=!ed;$("kRo").hidden=ed;$("kNote").hidden=!ed;$("kAwal").hidden=!ed;$("kImp").hidden=!ed;
+ const ed=canF();$("kForm").hidden=!ed;$("kRo").hidden=ed;$("kNote").hidden=!ed;$("kAwal").hidden=!ed;
  const A=kBlok("cash","SALDO CASH"),B=kBlok("rek","SALDO REKENING"),L=kLap(A,B);
  $("kTabel").innerHTML=A.html+B.html+L.html;
 }
@@ -825,17 +810,6 @@ $("igShare").onclick=async()=>{const m=$("igMsg"),f=new File([IGB],igName(),{typ
  const ok=await igCopyImg();
  if(ok){m.textContent="Gambar sudah disalin. WhatsApp dibuka: pilih kontak, lalu tempel gambarnya.";window.open("https://wa.me/?text="+encodeURIComponent(igCap()),"_blank")}
  else m.textContent="Browser ini tidak bisa mengirim gambar langsung. Ketuk gambar untuk menyembunyikan bar, lalu screenshot."};
-$("kImp").onclick=()=>$("kFile").click();
-$("kFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!canF())return;
- let o;try{o=JSON.parse(await f.text());if(!Array.isArray(o.keu))throw 0}catch(x){return ask("File tidak valid. Pilih file keuangan-impor.json.",{cancel:false})}
- if(!(await ask("Impor "+o.keu.length+" transaksi"+(o.keuAwal?" dan saldo awal":"")+"? Transaksi dengan ID yang sama akan ditimpa, jadi aman kalau diimpor dua kali.",{ok:"Impor"})))return;
- try{
-  if(o.keuAwal){if(DB)await DB.collection("keuangan").doc("_awal").set(o.keuAwal);else S.keuAwal=o.keuAwal}
-  for(const x of o.keu){const d={tgl:x.tgl,akun:x.akun,jenis:x.jenis,ket:x.ket,jumlah:x.jumlah};
-   if(DB)await DB.collection("keuangan").doc(String(x.id)).set(d);else{S.keu=S.keu.filter(y=>y.id!==x.id);S.keu.push({id:x.id,...d})}}
-  if(!DB){local();render()}
- }catch(err){return fail(err)}
- ask("Impor selesai: "+o.keu.length+" transaksi.",{cancel:false})};
 $("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){TAB=+b.dataset.tab;render();window.scrollTo(0,0)}};
 $("kf").onchange=e=>{KF=e.target.value;render()};
 const setBL=e=>{BL=e.target.value||BL;render()};
@@ -937,7 +911,7 @@ $("lapBtn").onclick=()=>{
  T.push("","Semoga Allah SWT senantiasa memberikan kemudahan kepada ananda dalam menuntut ilmu, menjadikan Al-Qur’an sebagai cahaya hati dan pedoman hidupnya, serta memberikan istiqamah dalam belajar dan mengamalkan ilmu yang telah diperoleh. Aamiin","",pjLap(c));
  lapBox(c,T.join("\n"));
 };
-$("salin").onclick=()=>copyBox("Cadangan data",JSON.stringify({santri:S.santri,pres:S.pres,sert:S.sert,tf:S.tf}));
+
 
 let autoD=today();$("tgl").value=autoD;$("pTgl").value=autoD;$("qTgl").value=autoD;
 $("qJuz").innerHTML=Array.from({length:30},(_,i)=>`<option>${i+1}</option>`).join("");
@@ -1265,61 +1239,7 @@ async function xlsxBook(buf){
  if(!order.length)throw new Error("lembar kerja tidak ditemukan");
  const out=[];for(const o of order)out.push({name:o.name,cells:await parseSheet(o.path)});
  return out}
-const xlsxCells=async buf=>(await xlsxBook(buf))[0].cells;
-function ipAnalyze(cells){
- const rs=Object.keys(cells).map(Number).sort((a,b)=>a-b),isD=(c,v)=>+c>=2&&typeof v==="number"&&Number.isInteger(v)&&v>=1&&v<=31;
- let dr=0;for(const r of rs){if(Object.entries(cells[r]).filter(([c,v])=>isD(c,v)).length>=5){dr=r;break}}
- if(!dr)return null;
- const days=Object.entries(cells[dr]).filter(([c,v])=>isD(c,v)).map(([c,v])=>({c:+c,d:v}));
- let hdr=null;for(const r of rs){if(r>=dr)break;for(const v of Object.values(cells[r]))if(typeof v==="number"&&v>40000&&v<80000){const d=new Date(Math.round((v-25569)*86400000));hdr=d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1);break}if(hdr)break}
- const people=[];for(const r of rs){if(r<=dr)continue;const nm=cells[r][1];if(typeof nm!=="string"||!nm.trim())continue;people.push({nama:nm.trim(),v:days.map(x=>cells[r][x.c])})}
- return {days,hdr,people}}
-const ipWD=(ym,d)=>{const [y,m]=ym.split("-").map(Number),t=new Date(y,m-1,d);return t.getMonth()===m-1&&t.getDay()>=1&&t.getDay()<=5};
-function ipGuess(an){const base=an.hdr||BL,c=new Set([ymAdd(base,-2),ymAdd(base,-1),base,ymAdd(base,1),ymAdd(base,2),BL,ymAdd(BL,-1)]);let best=base,bs=-1;
- [...c].sort().forEach(m=>{const s=an.days.filter(x=>ipWD(m,x.d)).length+(m===base?.5:0);if(s>bs){bs=s;best=m}});return best}
 const ipN=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-function ipPlan(an,ym){
- const sn=S.santri.map(s=>({s,n:ipN(s.nama),l:ipN(s.lengkap||"")})),recs=[],un=[],fz=[],cnt={Hadir:0,Izin:0,Sakit:0,Alpa:0};let exist=0;
- const sub=(a,b)=>{if(!a||!b)return false;const x=a.split(" "),y=b.split(" "),[p,q]=x.length<=y.length?[x,y]:[y,x];return p.length>=2&&p.every(w=>q.includes(w))};
- const skipDays=an.days.filter(x=>!ipWD(ym,x.d)).map(x=>x.d);
- const act=an.days.map((x,i)=>an.people.some(p=>p.v[i]===true||(typeof p.v[i]==="string"&&p.v[i].trim()!=="")));
- const libur=an.days.filter((x,i)=>!act[i]&&ipWD(ym,x.d)).map(x=>x.d);
- for(const p of an.people){
-  const n=ipN(p.nama);let m=sn.filter(x=>x.l&&x.l===n);
-  if(!m.length)m=sn.filter(x=>x.n===n);
-  if(!m.length){m=sn.filter(x=>sub(n,x.l));if(!m.length)m=sn.filter(x=>sub(n,x.n));if(m.length===1)fz.push([p.nama,(m[0].s.lengkap||m[0].s.nama)+(m[0].s.lengkap?" ("+m[0].s.nama+")":"")])}
- if(m.length!==1){un.push(p.nama+(m.length>1?" (nama ganda di aplikasi)":""));continue}
-  const s=m[0].s;let any=false;
-  p.v.forEach((v,i)=>{const d=an.days[i].d;if(!ipWD(ym,d))return;let st=null;
-   if(v===true)st="Hadir";else if(v===false){if(act[i])st="Alpa"}
-   else if(typeof v==="string"){const u=v.trim().toUpperCase();st={HADIR:"Hadir",H:"Hadir",IZIN:"Izin",I:"Izin",SAKIT:"Sakit",S:"Sakit",ALPA:"Alpa",ALPHA:"Alpa",A:"Alpa"}[u]||null}
-   if(!st)return;const tgl=ym+"-"+pad(d),ex=!!pget(s.id,tgl);
-   if(ex)exist++;else{recs.push({sid:s.id,tgl,st});cnt[st]++}any=true});
- }
- return {recs,un,fz,cnt,exist,skipDays,libur}}
-let IPA=null,IPM="";
-function ipRender(){const pl=ipPlan(IPA,IPM),tot=pl.recs.length;
- $("ipB").innerHTML=`<div class="row" style="margin-bottom:10px;align-items:end"><div class="f" style="flex:1 1 150px"><label>Bulan data</label><input type="month" id="ipM" value="${IPM}"></div></div>
- <div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px;line-height:1.55">
- <b>${IPA.people.length} nama</b> di file, <b>${IPA.people.length-pl.un.length}</b> cocok dengan santri di aplikasi.<br>
- Akan ditambahkan: <b>${tot}</b> catatan (Hadir ${pl.cnt.Hadir}, Izin ${pl.cnt.Izin}, Sakit ${pl.cnt.Sakit}, Alpa ${pl.cnt.Alpa}).<br>
- ${pl.exist?`Sudah ada di aplikasi (tidak ditimpa): ${pl.exist}.<br>`:""}
- ${pl.libur.length?`Tanggal ${pl.libur.join(", ")}: tidak ada yang hadir sama sekali, dianggap tidak ada kelas (tidak dicatat).<br>`:""}
- ${pl.skipDays.length?`<span style="color:var(--danger)">Tanggal ${pl.skipDays.join(", ")} bukan hari Senin-Jumat di bulan ini, dilewati.</span><br>`:""}
- ${pl.fz.length?`Dicocokkan sebagian: ${pl.fz.map(x=>esc(x[0])+" → "+esc(x[1])).join("; ")}.<br>`:""}
- ${pl.un.length?`<span style="color:var(--danger)">Tidak ada di aplikasi (dilewati): ${pl.un.map(esc).join("; ")}.</span>`:""}</div>
- <p class="note" style="margin:10px 0">Pastikan bulannya benar sebelum mengimpor. Pada hari yang ada santri hadir, yang FALSE dicatat Alpa. Hari tanpa satu pun yang hadir dianggap libur.</p>
- <div class="row"><button type="button" class="f" id="ipGo"${tot?"":" disabled"}>Impor ${tot} catatan</button><button type="button" class="alt f" id="ipNo">Batal</button></div>`;
- $("ipM").onchange=e=>{IPM=e.target.value||IPM;ipRender()};$("ipNo").onclick=()=>{$("ip").hidden=true};
- $("ipGo").onclick=async()=>{const b=$("ipGo");b.disabled=true;b.textContent="Mengimpor...";
-  try{if(DB){for(let i=0;i<pl.recs.length;i+=400){const bt=DB.batch();pl.recs.slice(i,i+400).forEach(r=>bt.set(DB.collection("presensi").doc(r.tgl+"_"+r.sid),{sid:r.sid,tgl:r.tgl,st:r.st}));await bt.commit()}}
-   else{pl.recs.forEach(r=>S.pres.push({id:r.tgl+"_"+r.sid,sid:r.sid,tgl:r.tgl,st:r.st}));local();render()}
-   $("ip").hidden=true;ask("Selesai. "+tot+" catatan presensi ditambahkan untuk "+bulanTxt(IPM)+".",{cancel:false})}catch(e){$("ip").hidden=true;fail(e)}}}
-$("ipBtn").onclick=()=>$("ipFile").click();
-$("ipFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
- try{const an=ipAnalyze(await xlsxCells(await f.arrayBuffer()));
-  if(!an||!an.people.length)return ask("Format file tidak dikenali. Pastikan ada baris tanggal (1, 2, 3, ...) dan kolom nama di kolom B.",{cancel:false});
-  IPA=an;IPM=ipGuess(an);ipRender();$("ip").hidden=false}catch(x){ask("Gagal membaca file: "+((x&&x.message)||x),{cancel:false})}};
 
 /* ===== IMPOR NILAI MUNAQOSYAH DARI EXCEL ===== */
 const BLN={januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12};
