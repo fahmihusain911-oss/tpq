@@ -1187,6 +1187,45 @@ const RPCSS=`.rpd{position:relative;z-index:0;box-sizing:border-box;color:#000;f
 .rpd .mr{font-weight:400;color:#000;font-size:10.5px}.rpd table.rt.m th{width:auto;text-align:center}.rpd table.rt.m th:first-child{width:27%}.rpd table.rt.m th:nth-child(2){width:31%}.rpd table.rt.m th:nth-child(3){width:15%}.rpd table.rt.m th:last-child{width:27%}.rpd table.rt.m td{text-align:center}.rpd table.rt.m td:first-child{text-align:left}.rpd table.rt.m td.kt{text-align:left;vertical-align:middle}
 .rpd table.rt.half{width:50%}.rpd table.rt.half th{width:60%}.rpd table.rt.half.hs th{width:24%}
 .rpd .rfin{page-break-inside:avoid;break-inside:avoid}`;
+/* Catatan otomatis: positif lalu nasihat. r.cat kosong = pakai otomatis. */
+const CT={
+ baik:"Alhamdulillah, ananda menunjukkan perkembangan yang baik dalam membaca Al-Qur'an.",
+ semangat:"Ananda memiliki semangat belajar yang baik dan semakin menunjukkan kemajuan dalam pembelajaran.",
+ disiplin:"Ananda sudah menunjukkan kedisiplinan dan kesungguhan selama mengikuti kegiatan TPQ.",
+ rutin:"Perlu pembiasaan membaca secara rutin agar bacaan semakin lancar dan tepat.",
+ giat:"Ananda diharapkan lebih giat mengulang materi yang telah dipelajari, khususnya pada bagian yang belum dikuasai.",
+ ulang:"Ananda perlu mengulang dan memperkuat materi pada jilid saat ini sebelum melanjutkan ke jilid berikutnya.",
+ motivasi:"Tetap semangat belajar dan jangan mudah menyerah. Dengan latihan rutin dan pendampingan orang tua, insyaallah akan semakin baik.",
+ hadir:"Frekuensi kehadiran ananda masih perlu ditingkatkan. Ketidakhadiran yang cukup sering menyebabkan materi pembelajaran kurang dapat diikuti secara berkesinambungan.",
+ pertahankan:"Pertahankan semangat belajarnya."};
+function catAuto(c,r){
+ const A=rpAuto(c,r.dari,r.sampai),me=munEval(r),H=effHasil(r),avg=typeof A.avg==="number"?A.avg:null;
+ const gagal=me.rows.filter(x=>x.st==="Belum Lulus").map(x=>x.n),lulus=me.rows.filter(x=>x.st==="Lulus").map(x=>x.n);
+ const sk=(r.sikap||[]).map(x=>String(x.v||"").trim()).filter(Boolean);
+ const sikapBaik=sk.length>0&&sk.every(v=>mnum(v)!=null?mnum(v)>=80:/^(a|b|baik|sangat baik)[+-]?$/i.test(v));
+ const jarang=A.pct!=null&&A.pct<75,out=[];
+ if(H==="naik"||(!gagal.length&&H!=="tidak"&&avg!=null&&avg>=80))out.push(CT.baik);
+ else if(sikapBaik)out.push(CT.disiplin);
+ else if(lulus.length)out.push("Alhamdulillah, ananda sudah menunjukkan hasil yang baik pada aspek "+gabung(lulus.map(n=>n.toLowerCase()))+".");
+ else if(A.pct!=null&&A.pct>=80)out.push("Ananda telah menunjukkan semangat dalam mengikuti pembelajaran TPQ.");
+ else out.push("Alhamdulillah, ananda telah mengikuti proses pembelajaran TPQ pada periode ini.");
+ const k=String(r.ketMun||""),perlu=[];
+ if(gagal.length){
+  gagal.forEach(n=>perlu.push(/fas/i.test(n)?"ketepatan makharijul huruf":/tajwid/i.test(n)?"penerapan tajwid":n.toLowerCase()));
+  if(/\bmad\b|panjang|pendek/i.test(k))perlu.push("panjang pendek bacaan");
+  if(/lancar|putus/i.test(k))perlu.push("kelancaran bacaan");
+  out.push("Namun, kemampuan membaca masih perlu ditingkatkan, khususnya dalam "+gabung([...new Set(perlu)])+".")}
+ if(H==="tidak")out.push(CT.ulang);
+ else if(H==="naik")out.push(gagal.length?CT.giat:CT.pertahankan);
+ else if(A.ulang.length||(avg!=null&&avg<70))out.push(CT.giat);
+ else if(avg!=null&&avg<80)out.push(CT.rutin);
+ if(jarang)out.push(CT.hadir);
+ out.push(H==="tidak"||gagal.length||jarang||(avg!=null&&avg<80)?CT.motivasi:"Semoga ananda semakin rajin berlatih dan mendapatkan hasil belajar yang lebih baik pada periode berikutnya.");
+ return out.join(" ")}
+const gabung=a=>a.length<3?a.join(" dan "):a.slice(0,-1).join(", ")+", dan "+a[a.length-1];
+const effCat=(c,r)=>String(r.cat||"").trim()?r.cat:catAuto(c,r);
+const catInfo=r=>String(r.cat||"").trim()?"Catatan sudah diubah manual.":"Catatan dibuat otomatis dari data santri. Silakan ubah bila perlu.";
+function catSync(){const t=$("rpCat");if(t&&!String(RPD.cat||"").trim())t.value=catAuto(cur(),RPD);const i=$("rpCi");if(i)i.textContent=catInfo(RPD)}
 function rpHTML(c,r,o={}){
  const A=rpAuto(c,r.dari,r.sampai),kls=kelasPada(c,r.sampai),dash=v=>v===""||v==null?"-":esc(v);
  const kv=(rows,cl="")=>`<table class="rt ${cl}">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join("")}</table>`;
@@ -1207,7 +1246,7 @@ function rpHTML(c,r,o={}){
  const hf=grp("hafal"),sk=grp("sikap");
  if(hf||sk)h+=`<div class="rcd"><div>${hf}</div><div>${sk}</div></div>`;
  h+=H("Kehadiran")+kv([["Izin",A.ps[1]],["Sakit",A.ps[2]],["Alpa",A.ps[3]],["% Kehadiran",A.pct==null?"-":A.pct+"%"]],"half");
- h+=H("Catatan Ustaz/Ustazah")+`<div class="cat">${r.cat?esc(r.cat):"-"}</div>`;
+ h+=H("Catatan Ustaz/Ustazah")+`<div class="cat">${esc(effCat(c,r))}</div>`;
  h+=`<div class="rfin"><div class="rsg"><div><p>&#160;</p><p>Orang tua/wali santri</p><i></i><p>( ............................ )</p></div><div><p>&#160;</p><p>Ustaz/Ustazah Kelas</p><i></i><p>${r.walas?"<b>"+esc(r.walas)+"</b>":"( ............................ )"}</p></div><div><p>${esc(TPQ_KOTA)}, ${esc(tgP(r.tgl))}</p><p>Kepala TPQ</p><i></i><p><b>${esc(TPQ_KEPALA)}</b></p></div></div></div></div>`;
  return h}
 function rpText(c,r){const A=rpAuto(c,r.dari,r.sampai);
@@ -1221,7 +1260,7 @@ function rpText(c,r){const A=rpAuto(c,r.dari,r.sampai);
  if(ms.length){T.push("","*Nilai munaqosyah"+(r.jilidUji?" "+r.jilidUji:"")+"*",...ms.map(x=>"- "+x.n+(x.mn!=null||x.mx!=null?" ("+(x.mn==null?"-":fmtN(x.mn))+"/"+(x.mx==null?"-":fmtN(x.mx))+")":"")+": "+x.vs+(x.st?" - "+x.st:"")));if(me.all)T.push("Status: "+me.all)}
  if(r.ketMun)T.push("Keterangan munaqosyah: "+r.ketMun);
  if(effHasil(r))T.push("","*Munaqosyah*: "+(effHasil(r)==="naik"?"NAIK JILID":"TIDAK NAIK JILID")+(r.jilidBaru?" - "+r.jilidBaru:""));
- if(r.cat)T.push("","Catatan: "+r.cat);
+ T.push("","Catatan: "+effCat(c,r));
  T.push("","Rapor lengkap dapat diambil di TPQ. Terima kasih atas dukungan Ayah/Bunda. Jazakumullah khairan.");return T.join("\n")}
 async function rpImgBlob(c0,r0){const html=rpHTML(c0,r0,{noLogo:true});const W=794,host=document.createElement("div");host.style.cssText="position:fixed;left:-9999px;top:0;width:"+W+"px;padding:34px;box-sizing:border-box;background:#fff";host.innerHTML=html;document.body.appendChild(host);
  try{await Promise.all([...host.querySelectorAll("img")].map(i=>i.decode?i.decode().catch(()=>{}):0))}catch(e){}
@@ -1255,7 +1294,7 @@ function rpForm(){const c=cur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
  grp("hafal")+grp("sikap")+grpM()+f("jilidUji","Jilid yang diuji","text","mis. Tilawati 6")+f("munaqisy","Nama munaqisy (penguji)")+`<div style="margin-top:8px"><label>Keterangan kesalahan / catatan munaqosyah</label><textarea data-f="ketMun" rows="2" placeholder="mis. Belajar waqof ibtida', bacaan putus-putus">${esc(r.ketMun||"")}</textarea></div>`+
  `<div class="row" style="margin-top:8px"><div class="f" style="flex:1 1 150px"><label>Tanggal munaqosyah</label><input type="date" data-f="tglMun" value="${esc(r.tglMun||"")}"></div><div class="f" style="flex:1 1 150px"><label>Hasil munaqosyah</label><select data-f="hasil"><option value="">Belum ditentukan</option><option value="naik"${r.hasil==="naik"?" selected":""}>Naik jilid</option><option value="tidak"${r.hasil==="tidak"?" selected":""}>Tidak naik jilid</option></select></div></div>`+
  f("jilidBaru","Jilid tujuan (naik ke / mengulang)","text","mis. Jilid 3")+
- `<div style="margin-top:8px"><label>Catatan ustaz/ustazah</label><textarea data-f="cat" rows="4" placeholder="Perkembangan, kelebihan, hal yang perlu ditingkatkan, pesan untuk orang tua">${esc(r.cat||"")}</textarea></div>`+
+ `<div style="margin-top:8px"><label for="rpCat">Catatan ustaz/ustazah</label><textarea id="rpCat" data-f="cat" rows="7">${esc(effCat(c,r))}</textarea><p class="note" id="rpCi" style="margin:4px 0 6px">${catInfo(r)}</p><select id="rpTpl" aria-label="Tambah kalimat template"><option value="">+ Tambah kalimat template...</option>${Object.entries(CT).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("")}</select><button type="button" class="alt" id="rpCatAuto" style="width:100%;margin-top:6px">Kembalikan ke catatan otomatis</button></div>`+
  f("walas","Nama ustaz/ustazah kelas (tanda tangan)")+f("tgl","Tanggal rapor","date")+
  `<p id="rpMsg" class="note" style="margin:10px 0 6px" role="status"></p><div class="row"><button type="button" class="f" id="rpSave">Simpan rapor</button><button type="button" class="alt f" id="rpPrint">Cetak / PDF</button></div><div class="row" style="margin-top:8px"><button type="button" class="alt f" id="rpWa">Kirim ke WhatsApp wali</button><button type="button" class="alt f" id="rpShare">Bagikan gambar</button></div>${has?`<button type="button" class="alt" id="rpDel" style="width:100%;margin-top:8px;color:var(--danger)">Hapus rapor ini</button>`:""}`}
 function rpOpen(){const c=cur();if(!c)return;const dari=ymAdd(BL,-3)+"-01",sampai=lastDay(BL);RPD=rpNew(c,dari,sampai);$("rpT").textContent="Rapor - "+(c.lengkap||c.nama);rpForm();$("rp").hidden=false;$("rp").scrollTop=0}
@@ -1265,9 +1304,12 @@ async function rpSave(){const c=cur(),r=RPD;if(r.sampai<r.dari){rpMsg("Tanggal a
  try{if(DB)await DB.collection("rapor").doc(r.id).set(d);else{S.rapor=S.rapor.filter(x=>x.id!==r.id);S.rapor.push({id:r.id,...d});local()}}catch(e){fail(e);return false}
  rpForm();rpMsg("Rapor tersimpan.");return true}
 $("rpX").onclick=()=>{$("rp").hidden=true};
-$("rpB").addEventListener("input",e=>{const t=e.target;if(t.dataset.f)RPD[t.dataset.f]=t.value;else if(t.dataset.g){RPD[t.dataset.g][+t.dataset.i][t.dataset.k]=t.value;if(t.dataset.g==="mun"&&$("rpMs"))$("rpMs").innerHTML=munLine(RPD)}});
+$("rpB").addEventListener("input",e=>{const t=e.target;if(t.dataset.f)RPD[t.dataset.f]=t.value;else if(t.dataset.g){RPD[t.dataset.g][+t.dataset.i][t.dataset.k]=t.value;if(t.dataset.g==="mun"&&$("rpMs"))$("rpMs").innerHTML=munLine(RPD)}
+ if(t.id!=="rpCat"&&t.id!=="rpTpl")catSync();else if(t.id==="rpCat")$("rpCi").textContent=catInfo(RPD)});
 $("rpB").addEventListener("change",e=>{const t=e.target,c=cur();
- if(t.dataset.f==="hasil")RPD.hasil=t.value;
+ if(t.id==="rpTpl"){if(t.value){RPD.cat=(effCat(c,RPD).trim()+" "+CT[t.value]).trim();$("rpCat").value=RPD.cat;t.value="";$("rpCi").textContent=catInfo(RPD)}return}
+ if(t.id==="rpCat"){catSync();return}
+ if(t.dataset.f==="hasil"){RPD.hasil=t.value;catSync()}
  if(t.dataset.f==="jilidUji"){RPD.jilidUji=t.value;rpApplyRanges(RPD);rpForm()}
  if(t.dataset.p){const v=t.value;if(!v){rpForm();return}RPD[t.dataset.p]=v;if(RPD.sampai<RPD.dari){rpForm();rpMsg("Tanggal akhir harus setelah tanggal awal.");return}
   const id=rpId(c.id,RPD.dari,RPD.sampai),old=S.rapor.find(x=>x.id===id);if(old)RPD=JSON.parse(JSON.stringify(old));else RPD.id=id;rpForm()}});
@@ -1276,6 +1318,7 @@ $("rpB").addEventListener("click",async e=>{const t=e.target.closest("button");i
  if(t.dataset.del){const [g,i]=t.dataset.del.split(":");RPD[g].splice(+i,1);rpForm();return}
  if(t.dataset.open){const o=S.rapor.find(x=>x.id===t.dataset.open);if(o){RPD=JSON.parse(JSON.stringify(o));const w=rpWalas(c,RPD.sampai);if(w)RPD.walas=w;RPD.alamat=TPQ_ALAMAT;RPD.kepala=TPQ_KEPALA;rpForm()}return}
  if(t.id==="rpSave"){await rpSave();return}
+ if(t.id==="rpCatAuto"){RPD.cat="";catSync();return}
  if(t.id==="rpPrint"){prnGo(`<section class="pt">${rpHTML(c,RPD)}</section>`,"rapor-"+slug(c.nama)+"-"+RPD.sampai).catch(x=>rpMsg("Gagal: "+x.message));return}
  if(t.id==="rpWa"){if(!c.hp){rpMsg("Nomor HP wali belum diisi di Data Santri.");return}
   window.open("https://wa.me/"+waNum(c.hp)+"?text="+encodeURIComponent(rpText(c,RPD)),"_blank");return}
