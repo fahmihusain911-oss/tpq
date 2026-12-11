@@ -319,9 +319,6 @@ body.printing::before,body.printing::after{display:none!important}
 <p class="note" id="mfU" style="margin:8px 0 0"></p>
 <details style="margin-top:8px" open><summary>Santri di form</summary><div id="mfL"></div></details>
 <button id="mfGo" style="margin-top:10px;width:100%">Unduh form Excel</button></div>
-<div class="card" id="mhCard"><h2 class="sec">Riwayat munaqosyah</h2><p class="note" style="margin:0 0 10px">Diambil dari nilai munaqosyah yang diimpor. Santri yang masih belum lulus ada di paling atas.</p>
-<div class="row"><div class="f" style="flex:2 1 200px"><label for="mhQ">Cari santri</label><input id="mhQ" type="search" placeholder="Nama santri"></div><div class="f"><label for="mhF">Tampilkan</label><select id="mhF"><option value="p">Belum lulus saja</option><option value="s">Semua riwayat</option></select></div></div>
-<div id="mhL" style="margin-top:8px"></div></div>
 <div class="card" id="mnCard"><h2 class="sec">Impor nilai munaqosyah</h2><p class="note" style="margin:0 0 8px">Unggah satu file Excel munaqosyah (boleh berisi banyak santri). Nilai otomatis masuk ke rapor masing-masing santri. Ada pratinjau sebelum disimpan.</p><button class="alt" id="mnBtn" style="width:100%">Pilih file Excel munaqosyah</button><input type="file" id="mnFile" accept=".xlsx" hidden></div>
 </section>
 <div id="net" class="net" role="status" hidden></div>
@@ -447,7 +444,7 @@ function render(){
  $("bulan").value=BL;$("pbulan").value=BL;
  const v=vis();
  if(!v.some(s=>s.id===S.aktif))S.aktif=v[0]?v[0].id:null;
- r1();r2();r3();rAk();if(TAB===6)kR();if(TAB===7){mfR();mhR()}
+ r1();r2();r3();rAk();if(TAB===6)kR();if(TAB===7)mfR();
 }
 const OPEN={};let TM="t",TL=0,rawT=[],rawK=[],rawKA=null,KSUB=false,KB=today().slice(0,7),SL=0,TS=null,rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
 function r1(){
@@ -1084,7 +1081,7 @@ function mfR(){
  if(!$("mfT").value)$("mfT").value=today();
  const u=MFJ?mfUst(MFJ):[];
  $("mfU").textContent=!MFJ?"":u.length?"Nama ustaz/ustazah di form: "+u.join(" & "):"Nama ustaz/ustazah belum bisa diisi otomatis (belum ada ustaz yang diatur untuk kelas ini). Kolomnya dikosongkan di form.";
- $("mfL").innerHTML=MFJ&&g[MFJ]?mfSort(g[MFJ]).map(s=>`<label class="ck" style="margin:6px 0"><input type="checkbox" data-mf="${esc(s.id)}"${MFX.has(s.id)?"":" checked"}> ${esc(s.nama)} <span class="note" style="margin:0">· ${esc(kl(s))}</span>${mhBadge(s)}</label>`).join(""):"";
+ $("mfL").innerHTML=MFJ&&g[MFJ]?mfSort(g[MFJ]).map(s=>`<label class="ck" style="margin:6px 0"><input type="checkbox" data-mf="${esc(s.id)}"${MFX.has(s.id)?"":" checked"}> ${esc(s.nama)} <span class="note" style="margin:0">· ${esc(kl(s))}</span></label>`).join(""):"";
  mfCnt()}
 function mfSheet(o){
  const N=Math.max(14,o.names.length),sh=N-14,Q=o.label===QN,TL=o.label==="Ghorib"||o.label==="Tajwid"?o.label.toUpperCase():o.label.replace(/^Jilid /,"");
@@ -1118,30 +1115,6 @@ $("mfL").onchange=e=>{const t=e.target;if(t.dataset.mf===undefined)return;if(t.c
 $("mfGo").onclick=()=>{try{const L=mfPick();if(!L.length)return;
  xDl(mfBlob({label:MFJ,names:L.map(s=>s.nama),jil:MFJ===QN?L.map(mfJuz):null,ust:mfUst(MFJ),tgl:$("mfT").value,mun:$("mfM").value.trim()}),"form-munaqosyah-"+slug(MFJ)+".xlsx")}catch(e){xErr(e)}};
 
-/* ===== RIWAYAT MUNAQOSYAH ===== */
-var MHO=new Set();
-function mhOf(s){const A=S.rapor.filter(r=>r.sid===s.id&&(r.tglMun||munEval(r).n>0)).map(r=>({r,e:munEval(r),h:effHasil(r),tgl:r.tglMun||r.sampai||"",j:String(r.jilidUji||"").trim()})).sort((a,b)=>a.tgl.localeCompare(b.tgl));
- const G=[],m={};A.forEach(a=>{const k=mrNorm(a.j)||"-";if(!m[k]){m[k]={j:a.j||"Jilid ?",A:[]};G.push(m[k])}m[k].A.push(a)});
- G.forEach(g=>{g.n=g.A.length;g.gagal=g.A.filter(a=>a.h==="tidak").length;g.last=g.A[g.n-1].h;g.open=g.last==="tidak"});return {A,G}}
-function mhBadge(s){const g=mhOf(s).G.filter(x=>x.open);return g.length?`<span style="color:#a02020;font-weight:700;font-size:13px"> · belum lulus ${Math.max(...g.map(x=>x.gagal))}×</span>`:""}
-function mhR(){
- const chip=(t,k)=>`<span style="background:${k==="ok"?"#dff3ea":k==="no"?"#fdecec":"#eceff4"};color:${k==="ok"?"#0b5a47":k==="no"?"#a02020":"#3a4560"};border-radius:99px;padding:2px 10px;font-weight:700;font-size:13px;display:inline-block;margin:4px 6px 0 0">${t}</span>`;
- const hs=h=>h==="naik"?chip("Lulus","ok"):h==="tidak"?chip("Belum Lulus","no"):chip("-","");
- const q=($("mhQ").value||"").trim().toLowerCase(),all=$("mhF").value==="s";
- let L=S.santri.map(s=>({s,...mhOf(s)})).filter(x=>x.A.length);
- const nOpen=L.filter(x=>x.G.some(g=>g.open)).length;
- if(!all)L=L.filter(x=>x.G.some(g=>g.open));
- if(q)L=L.filter(x=>(x.s.nama+" "+(x.s.lengkap||"")).toLowerCase().includes(q));
- const mx=x=>Math.max(0,...x.G.filter(g=>g.open).map(g=>g.gagal));
- L.sort((a,b)=>mx(b)-mx(a)||a.s.nama.localeCompare(b.s.nama,"id"));
- if(!L.length){$("mhL").innerHTML=`<p class="note">${all||q?"Tidak ada riwayat yang cocok.":S.rapor.some(r=>r.tglMun)?"Tidak ada santri yang sedang belum lulus.":"Belum ada riwayat. Riwayat terisi dari nilai yang diimpor lewat Impor nilai munaqosyah."}</p>`;return}
- $("mhL").innerHTML=`<p class="note" style="margin:0 0 4px">${nOpen} santri belum lulus${all?" · "+L.length+" santri tampil":""}</p>`+L.map(x=>{
-  const ch=x.G.map(g=>g.open?chip(esc(g.j)+": belum lulus "+g.gagal+"×","no"):g.last==="naik"?chip(esc(g.j)+": lulus"+(g.gagal?" setelah "+g.gagal+"× gagal":""),"ok"):chip(esc(g.j),"")).join("");
-  const det=[...x.A].reverse().map(a=>{const sc=a.e.rows.filter(v=>v.v!=null).map(v=>esc(v.n)+" "+esc(v.vs)+(v.mx!=null?"/"+esc(fmtN(v.mx)):"")).join(" · "),kr=a.e.rows.filter(v=>v.st==="Belum Lulus").map(v=>esc(v.n)).join(", "),r=a.r;
-   return `<div style="margin:8px 0 0;padding-left:10px;border-left:3px solid ${a.h==="naik"?"#2e9e7a":a.h==="tidak"?"#d65a5a":"#b8c0d0"}"><div><b>${esc(tgM(a.tgl))}</b> · ${esc(a.j||"-")} ${hs(a.h)}</div>${sc?`<div class="note" style="margin:2px 0 0">${sc}</div>`:""}${kr?`<div class="note" style="margin:2px 0 0">Kurang di: ${kr}</div>`:""}${r.ketMun?`<div class="note" style="margin:2px 0 0">${esc(r.ketMun)}</div>`:""}${r.munaqisy?`<div class="note" style="margin:2px 0 0">Munaqisy: ${esc(r.munaqisy)}</div>`:""}</div>`}).join("");
-  return `<details data-id="${esc(x.s.id)}" style="border-bottom:1px solid rgba(128,128,128,.25);padding:8px 0"${MHO.has(x.s.id)?" open":""}><summary style="cursor:pointer"><b>${esc(x.s.nama)}</b> <span class="note" style="margin:0">· ${esc(kl(x.s))}</span><br>${ch}</summary>${det}</details>`}).join("")}
-$("mhQ").oninput=mhR;$("mhF").onchange=mhR;
-$("mhL").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.id){if(d.open)MHO.add(d.dataset.id);else MHO.delete(d.dataset.id)}},true);
 $("kXls").onclick=()=>{if(!canFv())return;try{const d=xDataK();xDl(xlsx(d),d.file+".xlsx")}catch(e){xErr(e)}};
 $("kPdf").onclick=()=>{if(!canFv())return;xPrint(xDataK()).catch(xErr)};
 
