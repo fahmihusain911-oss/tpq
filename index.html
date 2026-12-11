@@ -106,7 +106,7 @@ tr.low,tr.low:hover{background:rgba(196,68,60,.12)}tr.low td:first-child{color:v
 #login{background:radial-gradient(700px 360px at 100% 0,var(--g1) 0,transparent 70%),radial-gradient(600px 300px at 0 0,var(--g2) 0,transparent 65%),var(--bg)!important;backdrop-filter:none}
 button:disabled{opacity:.5;cursor:default;box-shadow:none}
 .ov[hidden],#dIn[hidden],[hidden]{display:none}
-.pg #tb1,.pg #tb4,.pg #tb6,.pg #tb7,.pg #lapBtn,.pg #rpBtn,.pg #mnCard,.pg #jBio,.pg #srCard{display:none!important}
+.pg #tb1,.pg #tb4,.pg #tb6,.pg #tb7,.pg #lapBtn,.pg #rpBtn,.pg #mnCard,.pg #mdCard,.pg #jBio,.pg #srCard{display:none!important}
 :root[data-theme="dark"]{color-scheme:dark;
 --bg:#050608;--bg2:#0a0c10;--card:#0e1015;--ink:#ffffff;--mute:#f0f2f8;--line:#2a2f3d;
 --green:#ffffff;--green2:#2f5bd0;--gold:#ffc233;--danger:#ff6b61;--redblk:#c4120c;--xo:#0b6b57;--xoink:#fff;--soft:#1b2030;--cream:#1d1708;
@@ -323,6 +323,10 @@ body.printing::before,body.printing::after{display:none!important}
 <div class="row"><div class="f" style="flex:2 1 200px"><label for="mhQ">Cari santri</label><input id="mhQ" type="search" placeholder="Nama santri"></div><div class="f"><label for="mhF">Tampilkan</label><select id="mhF"><option value="p">Belum lulus saja</option><option value="s">Semua riwayat</option></select></div></div>
 <div id="mhL" style="margin-top:8px"></div></div>
 <div class="card" id="mnCard"><h2 class="sec">Impor nilai munaqosyah</h2><p class="note" style="margin:0 0 8px">Unggah satu file Excel munaqosyah (boleh berisi banyak santri). Nilai otomatis masuk ke rapor masing-masing santri. Ada pratinjau sebelum disimpan.</p><button class="alt" id="mnBtn" style="width:100%">Pilih file Excel munaqosyah</button><input type="file" id="mnFile" accept=".xlsx" hidden></div>
+<div class="card" id="mdCard"><h2 class="sec">Hapus rapor satu periode</h2><p class="note" style="margin:0 0 10px">Menghapus semua rapor santri pada satu periode sekaligus, termasuk nilai munaqosyahnya. Berguna kalau impor salah periode atau salah file. Tidak bisa dibatalkan.</p>
+<label for="mdP">Periode rapor</label><select id="mdP"></select>
+<details style="margin-top:8px"><summary id="mdN">Santri yang rapornya terhapus</summary><div id="mdL"></div></details>
+<button id="mdGo" style="margin-top:10px;width:100%;background:var(--danger);border-color:var(--danger);color:#fff">Hapus rapor periode ini</button></div>
 </section>
 <div id="net" class="net" role="status" hidden></div>
 <div class="ftr"><div class="orn" aria-hidden="true"><i></i><i></i><i></i></div>Na Bi Sa · Rekap Santri TPQ</div>
@@ -447,7 +451,7 @@ function render(){
  $("bulan").value=BL;$("pbulan").value=BL;
  const v=vis();
  if(!v.some(s=>s.id===S.aktif))S.aktif=v[0]?v[0].id:null;
- r1();r2();r3();rAk();if(TAB===6)kR();if(TAB===7){mfR();mhR()}
+ r1();r2();r3();rAk();if(TAB===6)kR();if(TAB===7){mfR();mhR();mdR()}
 }
 const OPEN={};let TM="t",TL=0,rawT=[],rawK=[],rawKA=null,KSUB=false,KB=today().slice(0,7),SL=0,TS=null,rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
 function r1(){
@@ -1142,6 +1146,30 @@ function mhR(){
   return `<details data-id="${esc(x.s.id)}" style="border-bottom:1px solid rgba(128,128,128,.25);padding:8px 0"${MHO.has(x.s.id)?" open":""}><summary style="cursor:pointer"><b>${esc(x.s.nama)}</b> <span class="note" style="margin:0">· ${esc(kl(x.s))}</span><br>${ch}</summary>${det}</details>`}).join("")}
 $("mhQ").oninput=mhR;$("mhF").onchange=mhR;
 $("mhL").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.id){if(d.open)MHO.add(d.dataset.id);else MHO.delete(d.dataset.id)}},true);
+/* ===== HAPUS RAPOR SATU PERIODE ===== */
+var MDP="";
+function mdGroups(){const ids=new Set(S.santri.map(s=>s.id)),m={};
+ S.rapor.filter(r=>ids.has(r.sid)&&r.dari&&r.sampai).forEach(r=>{const k=r.dari+"|"+r.sampai;(m[k]=m[k]||{k,dari:r.dari,sampai:r.sampai,R:[]}).R.push(r)});
+ return Object.values(m).sort((a,b)=>b.sampai.localeCompare(a.sampai)||b.dari.localeCompare(a.dari))}
+function mdR(){const G=mdGroups(),sel=$("mdP"),go=$("mdGo");
+ if(!G.length){sel.innerHTML='<option value="">Belum ada rapor</option>';sel.disabled=true;go.disabled=true;$("mdN").textContent="Santri yang rapornya terhapus";$("mdL").innerHTML='<p class="note">Belum ada rapor tersimpan.</p>';MDP="";return}
+ if(!G.some(g=>g.k===MDP))MDP=G[0].k;
+ sel.disabled=false;go.disabled=false;
+ sel.innerHTML=G.map(g=>`<option value="${esc(g.k)}"${g.k===MDP?" selected":""}>${esc(tgM(g.dari))} – ${esc(tgM(g.sampai))} · ${g.R.length} rapor</option>`).join("");
+ const g=G.find(x=>x.k===MDP),nm=id=>{const c=S.santri.find(x=>x.id===id);return c?c.nama:"(santri tidak ditemukan)"};
+ const L=g.R.map(r=>({r,n:nm(r.sid)})).sort((a,b)=>a.n.localeCompare(b.n,"id"));
+ $("mdN").textContent=g.R.length+" santri yang rapornya terhapus";
+ $("mdL").innerHTML=L.map(x=>`<div style="padding:5px 0;border-bottom:1px solid rgba(128,128,128,.2);font-size:14px">${esc(x.n)}${x.r.jilidUji?` <span class="note" style="margin:0">· ${esc(x.r.jilidUji)}</span>`:""}</div>`).join("");
+ go.textContent="Hapus "+g.R.length+" rapor periode ini"}
+$("mdP").onchange=e=>{MDP=e.target.value;mdR()};
+$("mdGo").onclick=async()=>{const g=mdGroups().find(x=>x.k===MDP);if(!g)return;
+ const lbl=tgP(g.dari)+" – "+tgP(g.sampai);
+ if(!(await ask(`Hapus ${g.R.length} rapor periode ${lbl}? Semua isian rapor dan nilai munaqosyah di periode ini ikut terhapus dan tidak bisa dikembalikan.`,{ok:"Hapus"})))return;
+ const b=$("mdGo");b.disabled=true;b.textContent="Menghapus...";
+ try{const ids=g.R.map(r=>r.id);
+  if(DB){for(let i=0;i<ids.length;i+=400){const bt=DB.batch();ids.slice(i,i+400).forEach(id=>bt.delete(DB.collection("rapor").doc(id)));await bt.commit()}}
+  else{const del=new Set(ids);S.rapor=S.rapor.filter(r=>!del.has(r.id));local()}
+  MDP="";mdR();mhR();ask(g.R.length+" rapor periode "+lbl+" sudah dihapus.",{cancel:false})}catch(e){mdR();fail(e)}};
 $("kXls").onclick=()=>{if(!canFv())return;try{const d=xDataK();xDl(xlsx(d),d.file+".xlsx")}catch(e){xErr(e)}};
 $("kPdf").onclick=()=>{if(!canFv())return;xPrint(xDataK()).catch(xErr)};
 
