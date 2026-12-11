@@ -1186,6 +1186,12 @@ const RPCSS=`.rpd{position:relative;z-index:0;box-sizing:border-box;color:#000;f
 .rpd .rsg div{width:32%}.rpd .rsg p{margin:2px 0}.rpd .rsg i{display:block;height:54px}
 .rpd .mr{font-weight:400;color:#000;font-size:10.5px}.rpd table.rt.m th{width:auto;text-align:center}.rpd table.rt.m th:first-child{width:27%}.rpd table.rt.m th:nth-child(2){width:31%}.rpd table.rt.m th:nth-child(3){width:15%}.rpd table.rt.m th:last-child{width:27%}.rpd table.rt.m td{text-align:center}.rpd table.rt.m td:first-child{text-align:left}.rpd table.rt.m td.kt{text-align:left;vertical-align:middle}
 .rpd table.rt.half{width:50%}.rpd table.rt.half th{width:60%}.rpd table.rt.half.hs th{width:24%}
+/* satu garis kolom: semua kolom judul berakhir di 30% lebar halaman */
+.rpd table.rt{table-layout:fixed}.rpd table.rt td,.rpd table.rt th{overflow-wrap:break-word;box-sizing:border-box}
+.rpd table.rt.id th{width:30%}
+.rpd table.rt.half th,.rpd table.rt.half.hs th{width:60%}
+.rpd table.rt.m th:first-child{width:30%}.rpd table.rt.m th:nth-child(2){width:20%}.rpd table.rt.m th:nth-child(3){width:20%}.rpd table.rt.m th:last-child{width:30%}
+.rpd .rcd table.rt th{width:61.25%}
 .rpd .rfin{page-break-inside:avoid;break-inside:avoid}`;
 /* Catatan otomatis: positif lalu nasihat. r.cat kosong = pakai otomatis. */
 const CT={
@@ -1237,9 +1243,9 @@ function rpHTML(c,r,o={}){
  const bc=[["Posisi akhir periode",esc(A.akhir)],["Rata-rata nilai",nl],["Halaman yang perlu dipelajari lagi",A.ulang.length?esc(A.ulang.join("; ")):"-"]];
  if(A.tf)bc.push(["Tahfiz - posisi akhir",esc(A.tf.pos)],["Tahfiz - rata-rata nilai",A.tf.avg==="-"?"-":esc(fmtN(A.tf.avg))]);
  h+=H("Capaian Bacaan")+kv(bc,"half");
- const me=munEval(r),EH=effHasil(r),hs=EH==="naik"?`<span class="ok">NAIK JILID${r.jilidBaru?" - "+esc(r.jilidBaru):""}</span>`:EH==="tidak"?`<span class="no">TIDAK NAIK JILID (mengulang${r.jilidBaru?" "+esc(r.jilidBaru):""})</span>`:"-";
+ const me=munEval(r),EH=effHasil(r),hs=EH==="naik"?`<span class="ok">NAIK JILID${r.jilidBaru?" - "+esc(r.jilidBaru):""}</span>`:EH==="tidak"?`<span class="no">TIDAK NAIK JILID${r.jilidBaru?" (mengulang "+esc(r.jilidBaru)+")":""}</span>`:"-";
  if(me.rows.length||EH||r.tglMun||r.jilidUji||r.munaqisy||r.ketMun){h+=H("Munaqosyah");
-  const pg=/^[_.\s]+$/.test(r.munaqisy||"")?"____________________":dash(r.munaqisy);
+  const pg=/^[_.\s]+$/.test(r.munaqisy||"")?"________________":dash(r.munaqisy);
   h+=`<table class="rt half"><tr><th>Jilid yang diuji</th><td>${dash(r.jilidUji)}</td></tr><tr><th>Munaqisy (penguji)</th><td>${pg}</td></tr></table><div class="rgap"></div>`;
   if(me.rows.length)h+=`<table class="rt m"><tr><th>Aspek</th><th>Nilai</th><th>Status</th><th>Keterangan</th></tr>`+me.rows.map((x,i)=>`<tr><td>${esc(x.n)}${mnRg(x.mn,x.mx)}</td><td>${x.vs?esc(x.vs):"-"}</td><td>${stH(x.st)}</td>${i?"":`<td class="kt" rowspan="${me.rows.length}">${r.ketMun?esc(r.ketMun):"-"}</td>`}</tr>`).join("")+`</table><div class="rgap"></div>`;
   h+=`<table class="rt half hs"><tr><th>Hasil</th><td>${hs}</td></tr></table>`}
