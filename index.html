@@ -358,7 +358,7 @@ body.printing::before,body.printing::after{display:none!important}
 <div id="spx" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec" id="spxT">SPP</h2>
 <label class="ck"><input type="checkbox" id="spxOk"> Sudah bayar</label>
 <label for="spxTgl" style="margin-top:8px">Tanggal bayar</label><input type="date" id="spxTgl">
-<div id="spxKas"><label for="spxJml" style="margin-top:8px">Nominal SPP (Rp)</label><input id="spxJml" type="number" inputmode="numeric" min="0"><label for="spxAkun" style="margin-top:8px">Masuk ke</label><select id="spxAkun"><option value="cash">Cash</option><option value="rek">Rekening</option></select></div>
+<p class="note" id="spxGrp" style="margin-top:8px"></p><div id="spxKas"><label for="spxSd" style="margin-top:8px">Bayar sampai bulan</label><select id="spxSd"></select><label for="spxJml" style="margin-top:8px">Nominal SPP per bulan (Rp)</label><input id="spxJml" type="number" inputmode="numeric" min="0"><label for="spxAkun" style="margin-top:8px">Masuk ke</label><select id="spxAkun"><option value="cash">Cash</option><option value="rek">Rekening</option></select><p id="spxTot" style="margin:8px 0 0;font-weight:700"></p></div>
 <p id="spxErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <label for="spxCat" style="margin-top:8px">Catatan</label><input id="spxCat" placeholder="mis. + seragam">
 <div class="row" style="margin-top:10px"><button class="f" id="spxSave">Simpan</button><button class="alt f" id="spxNo">Batal</button></div></div></div>
@@ -790,13 +790,22 @@ $("spTh").onchange=e=>{SPTH=e.target.value;sppR()};
 $("spQ").oninput=()=>sppR();
 $("spTb").onclick=e=>{const td=e.target.closest("[data-m]");if(!td||!canSpp())return;const x=spList().find(y=>y.id===td.closest("tr").dataset.sp);if(!x)return;const m=+td.dataset.m,p=spPaid(x,m);
  SPX={id:x.id,m};$("spxT").textContent=x.nama+" - "+BLS[m-1]+" "+x.th;$("spxTgl").value=p?x.b[m]:today();$("spxCat").value=(x.cat||{})[m]||"";$("spxOk").checked=p||!$("spxCat").value;
- $("spxKas").hidden=p;$("spxErr").textContent="";try{$("spxJml").value=localStorage.getItem("nabisa-spp-nominal")||""}catch(e){}$("spx").hidden=false};
+ $("spxKas").hidden=p;$("spxSd").innerHTML=BLS.map((n,i)=>i+1>=m&&!spPaid(x,i+1)?`<option value="${i+1}">${n}</option>`:"").join("");
+ const g=p?spGrup(x,m):[];$("spxGrp").textContent=g.length>1?`Dibayar sekaligus (${spBulan(g)}). Menghapus centang akan membatalkan semua bulan itu beserta transaksinya.`:"";$("spxErr").textContent="";try{$("spxJml").value=localStorage.getItem("nabisa-spp-nominal")||""}catch(e){}spTot();$("spx").hidden=false};
+const spBulan=L=>L.map(m=>BLS[m-1].slice(0,3)).join(", ");
+const spGrup=(x,m)=>{const k=(x.k||{})[m];return k?Object.keys(x.k).filter(i=>x.k[i]===k).map(Number).sort((a,b)=>a-b):[m]};
+const spRentang=(x,m,sd)=>BLS.map((_,i)=>i+1).filter(i=>i>=m&&i<=sd&&!spPaid(x,i));
+const spTot=()=>{const x=spList().find(y=>y.id===SPX.id);if(!x)return;const L=spRentang(x,SPX.m,+$("spxSd").value),j=Math.round(+$("spxJml").value);
+ $("spxTot").textContent=j>0&&L.length?`Total ${rp(j*L.length)} (${L.length} bulan: ${spBulan(L)})`:""};
+$("spxSd").onchange=$("spxJml").oninput=spTot;
 $("spxNo").onclick=()=>{$("spx").hidden=true};
 $("spxSave").onclick=async()=>{const x=spList().find(y=>y.id===SPX.id);if(!x||!canSpp())return;const m=SPX.m,b={...x.b},cat={...x.cat},c=$("spxCat").value.trim();
  const ok=$("spxOk").checked,lunas=spPaid(x,m),baru=ok&&!lunas,batal=!ok&&lunas,jml=Math.round(+$("spxJml").value),tgl=$("spxTgl").value||today();
  if(baru&&!(jml>0)){$("spxErr").textContent="Isi nominal SPP.";return}
- if(ok)b[m]=tgl;else delete b[m];if(c)cat[m]=c;else delete cat[m];
- const d={...x,b,cat},kid="sppkas_"+x.th+"_"+m+"_"+x.sid,kas={tgl,akun:$("spxAkun").value,jenis:"masuk",ket:`SPP (${x.nama})`,jumlah:jml};
+ const k={...x.k},kid=k[m]||"sppkas_"+x.th+"_"+m+"_"+x.sid;let n=0;
+ if(baru){const L=spRentang(x,m,+$("spxSd").value||m);n=L.length;L.forEach(i=>{b[i]=tgl;k[i]=kid})}else if(ok)b[m]=tgl;else spGrup(x,m).forEach(i=>{delete b[i];delete k[i]});
+ if(c)cat[m]=c;else delete cat[m];
+ const d={...x,b,cat,k},kas={tgl,akun:$("spxAkun").value,jenis:"masuk",ket:`SPP (${x.nama})`,jumlah:jml*n};
  $("spxSave").disabled=true;
  try{if(DB){const bt=DB.batch(),{id,...v}=d;bt.set(DB.collection("spp").doc(id),v);
    if(baru)bt.set(DB.collection("keuangan").doc(kid),kas);if(batal)bt.delete(DB.collection("keuangan").doc(kid));await bt.commit()}
