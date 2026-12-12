@@ -259,6 +259,11 @@ body.printing::before,body.printing::after{display:none!important}
 <div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kXls">Unduh Excel</button><button class="alt f" id="kPdf">Cetak / PDF</button><button class="alt f" id="kAwal">Atur saldo awal</button></div></div>
 </div>
 <div id="kSpp" hidden>
+<div class="card" id="wlCard" hidden><button type="button" class="alt" id="wlBuka" style="width:100%">Atur akun wali santri dan tagihan</button><div id="wlBox" hidden>
+<label for="wlNom" style="margin-top:10px">Nominal SPP per bulan (Rp)</label><input id="wlNom" type="number" inputmode="numeric">
+<label for="wlMulai" style="margin-top:8px">Tagihan dihitung mulai</label><input id="wlMulai" type="month">
+<p class="note">Isi email Google wali. Kakak-adik boleh memakai email yang sama. "Mulai" hanya diisi untuk santri yang masuk belakangan.</p>
+<div id="wlList" style="max-height:50vh;overflow:auto"></div><button type="button" id="wlSave" style="width:100%;margin-top:10px">Simpan</button></div></div>
 <div class="card"><div class="row"><div class="f"><label for="spTh">Tahun</label><select id="spTh"></select></div></div>
 <label for="spQ" style="margin-top:8px">Cari nama</label><input id="spQ" type="search">
 </div>
@@ -777,7 +782,7 @@ function sppR(){
  const fv=canFv();if(!fv)SPV=true;$("kvRow").hidden=!fv;$("kJdl").textContent=fv?"Keuangan TPQ":"Rekap SPP santri";if(!fv)$("kRo").hidden=true;
  $("kTx").hidden=SPV;$("kSpp").hidden=!SPV;$("kBulan").hidden=SPV;
  $("kvTx").classList.toggle("alt",SPV);$("kvSpp").classList.toggle("alt",!SPV);
- const ed=canSpp(),bd=canF();$("spImp").hidden=!bd;$("spClr").hidden=!bd||!spRec().length;
+ const ed=canSpp(),bd=canF();$("wlCard").hidden=!(DB&&ME&&ME.role==="admin");$("spImp").hidden=!bd;$("spClr").hidden=!bd||!spRec().length;
  const Y=+today().slice(0,4),th=[...new Set([...[-1,0,1,2].map(i=>String(Y+i)),SPTH,...S.spp.map(x=>String(x.th))])].sort();
  $("spTh").innerHTML=th.map(t=>`<option>${esc(t)}</option>`).join("");$("spTh").value=SPTH;
  const all=spList(),q=$("spQ").value.trim().toLowerCase();
@@ -785,6 +790,18 @@ function sppR(){
  $("spNote").textContent=!all.length?"Data Santri masih kosong.":ed?"Daftar mengikuti Data Santri. Ketuk kotak bulan untuk mencatat pembayaran. Tanda * berarti ada catatan.":"Tanda * berarti ada catatan.";
  $("spTb").innerHTML=L.length?`<table class="kt spt"><thead><tr class="xh"><th>Nama</th>${BLS.map(b=>`<th>${b.slice(0,3)}</th>`).join("")}</tr></thead><tbody>${L.map(x=>`<tr data-sp="${esc(x.id)}"><td>${esc(spNama(x))}</td>${BLS.map((_,i)=>{const m=i+1,c=(x.cat||{})[m]||"",p=spPaid(x,m);return `<td data-m="${m}" title="${esc(c)}">${p?`<span class="ok">✓</span><br><small>${spTgl(x.b[m])}</small>`:"-"}${c?"*":""}</td>`}).join("")}</tr>`).join("")}</tbody></table>`:"";
 }
+/* ===== AKUN WALI ===== */
+let WLD={};
+$("wlBuka").onclick=async()=>{if(!$("wlBox").hidden){$("wlBox").hidden=true;return}
+ try{const [w,m]=await Promise.all([DB.collection("wali").get(),DB.collection("meta").doc("spp").get()]),c=m.data()||{};WLD={};const em={};
+  w.docs.forEach(d=>{WLD[d.id]=d.data().anak||[];WLD[d.id].forEach(i=>(em[i]=em[i]||[]).push(d.id))});
+  $("wlNom").value=c.nominal||"";$("wlMulai").value=c.mulai||today().slice(0,4)+"-01";
+  $("wlList").innerHTML=spUrut().map(x=>`<div data-sid="${esc(x.id)}" style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(x.nama)}</b><input type="email" data-e value="${esc((em[x.id]||[]).join(", "))}" placeholder="email wali (pisahkan dengan koma)"><label class="note">Mulai (opsional)</label><input type="month" data-mu value="${esc((c.khusus||{})[x.id]||"")}"></div>`).join("");
+  $("wlBox").hidden=false}catch(e){fail(e)}};
+$("wlSave").onclick=async()=>{const map={},khusus={};for(const r of $("wlList").querySelectorAll("[data-sid]")){const id=r.dataset.sid,mu=r.querySelector("[data-mu]").value;if(mu)khusus[id]=mu;
+  for(const e of r.querySelector("[data-e]").value.toLowerCase().split(/[,;\s]+/).filter(Boolean)){if(!/^[^@\/]+@[^@\/]+\.[a-z]+$/.test(e))return ask("Email tidak valid: "+e,{cancel:false});(map[e]=map[e]||[]).push(id)}}
+ try{const bt=DB.batch();Object.entries(map).forEach(([e,anak])=>bt.set(DB.collection("wali").doc(e),{anak}));Object.keys(WLD).filter(e=>!map[e]).forEach(e=>bt.delete(DB.collection("wali").doc(e)));
+  bt.set(DB.collection("meta").doc("spp"),{nominal:Math.round(+$("wlNom").value)||0,mulai:$("wlMulai").value,khusus});await bt.commit();WLD=map;ask("Tersimpan.",{cancel:false})}catch(e){fail(e)}};
 $("kvTx").onclick=()=>{SPV=false;sppR()};$("kvSpp").onclick=()=>{SPV=true;sppR()};
 $("spTh").onchange=e=>{SPTH=e.target.value;sppR()};
 $("spQ").oninput=()=>sppR();

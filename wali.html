@@ -1,0 +1,38 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wali Santri · Na Bi Sa</title>
+<style>:root{color-scheme:light dark}body{font:15px/1.5 system-ui,sans-serif;margin:0 auto;max-width:640px;padding:16px}h1{font-size:22px}h2{font-size:17px;margin:0 0 6px}.c{border:1px solid #8886;border-radius:12px;padding:14px;margin:12px 0}button{font:inherit;padding:9px 14px;border-radius:10px;border:1px solid #8888;margin:0 6px 6px 0}button.on{background:#1c2d5a;color:#fff}table{width:100%;border-collapse:collapse}td{border-top:1px solid #8884;padding:5px 4px;vertical-align:top}</style></head><body>
+<h1>Na Bi Sa · Wali Santri</h1><p id="msg"></p><button id="in">Masuk dengan Google</button><button id="out" hidden>Keluar</button><div id="kids"></div><div id="isi"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const FCFG={apiKey:"AIzaSyAFzTuB9OM5vYauwCvPeISS1rzb5s9Jf6o",authDomain:"buku-prestasi-santri-d1415.firebaseapp.com",projectId:"buku-prestasi-santri-d1415",appId:"1:474457728019:web:2141b7a2e383c862204be6"};
+firebase.initializeApp(FCFG);const auth=firebase.auth(),db=firebase.firestore(),$=i=>document.getElementById(i);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const BL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const tg=t=>t?t.split("-").reverse().join("/"):"-";
+const card=(j,h)=>`<div class="c"><h2>${j}</h2>${h||"Belum ada data."}</div>`;
+const tbl=r=>r.length?`<table>${r.map(c=>`<tr>${c.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</table>`:"";
+const by=async(n,sid)=>(await db.collection(n).where("sid","==",sid).get()).docs.map(d=>d.data()).sort((a,b)=>String(b.tgl||b.sampai||"").localeCompare(String(a.tgl||a.sampai||"")));
+let SEQ=0;
+async function show(k){const q=++SEQ;$("isi").innerHTML="Memuat...";
+ document.querySelectorAll("#kids button").forEach(b=>b.classList.toggle("on",b.dataset.id===k.id));
+ try{const [set,pre,tf,rp,spp,m]=await Promise.all([...["setoran","presensi","tahfiz","rapor","spp"].map(n=>by(n,k.id)),db.collection("meta").doc("spp").get()]);
+  if(q!==SEQ)return;const c=m.data()||{},d=new Date(),now=d.getFullYear()*12+d.getMonth(),mu=(c.khusus||{})[k.id]||c.mulai;
+  let tag="Tagihan belum diatur admin.";
+  if(/\btto\b/i.test(k.kelas||""))tag="Tidak ada SPP.";
+  else if(c.nominal&&mu){const L=[];for(let i=+mu.slice(0,4)*12+ +mu.slice(5,7)-1;i<=now;i++){const y=Math.floor(i/12),mm=i%12+1;if(!spp.some(s=>+s.th===y&&s.b&&s.b[mm]!=null))L.push(BL[mm-1]+" "+y)}
+   tag=L.length?`<b>Rp ${(L.length*c.nominal).toLocaleString("id-ID")}</b> (${L.length} bulan)<br>${L.join(", ")}<br><small>Jika sudah membayar, mohon konfirmasi ke bendahara TPQ.</small>`:"Lunas sampai bulan ini."}
+  const n=s=>pre.filter(p=>p.st===s).length;
+  $("isi").innerHTML=card("Tagihan SPP",tag)
+  +card("Presensi",pre.length?["Hadir","Izin","Sakit","Alpa"].map(s=>s+" "+n(s)).join(" · ")+tbl(pre.slice(0,10).map(p=>[tg(p.tgl),p.st])):"")
+  +card("Penilaian harian",tbl(set.slice(0,15).map(e=>[tg(e.tgl),`${e.jilid||""} hal ${e.hal||"-"}`,[e.status,e.nilai,e.cat].filter(Boolean).join(" · ")])))
+  +card("Tahfiz",tbl(tf.slice(0,15).map(e=>[tg(e.tgl),`${e.surat} ${e.a1}-${e.a2}`,[e.status,e.nilai,e.cat].filter(Boolean).join(" · ")])))
+  +card("Rapor dan munaqosyah",rp.map(r=>`<p><b>${esc(r.ta||tg(r.dari)+" - "+tg(r.sampai))}</b></p>`+tbl([...["hafal","sikap","mun"].flatMap(g=>(r[g]||[]).filter(x=>x.v).map(x=>[x.n,x.v])),...[["Hasil",r.hasil],["Jilid baru",r.jilidBaru],["Catatan",r.cat],["Catatan munaqosyah",r.ketMun]].filter(x=>x[1])])).join(""))}
+ catch(e){$("isi").textContent="Gagal memuat: "+e.message}}
+$("in").onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>$("msg").textContent="Gagal masuk: "+e.message);
+$("out").onclick=()=>auth.signOut();
+auth.onAuthStateChanged(async u=>{SEQ++;$("kids").innerHTML=$("isi").innerHTML=$("msg").textContent="";$("in").hidden=!!u;$("out").hidden=!u;if(!u)return;
+ try{const w=await db.collection("wali").doc(u.email.toLowerCase()).get();
+  const K=(await Promise.all((w.data().anak||[]).map(i=>db.collection("santri").doc(i).get()))).filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));
+  K.forEach(k=>{const b=document.createElement("button");b.textContent=k.lengkap||k.nama;b.dataset.id=k.id;b.onclick=()=>show(k);$("kids").append(b)});
+  if(K.length)show(K[0]);else $("msg").textContent="Belum ada santri yang terhubung."}
+ catch(e){$("msg").textContent="Email "+u.email+" belum terdaftar sebagai wali. Hubungi admin TPQ."}});
+</script></body></html>
