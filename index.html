@@ -28,7 +28,8 @@ background-attachment:fixed;min-height:100vh}
 .wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
 h1{font-family:Amiri,serif;font-weight:700;font-size:32px;line-height:1.2;margin:6px 0 16px;color:var(--green);letter-spacing:.2px}
 .hd h1{display:flex;align-items:center;gap:12px}
-.hd h1::before{content:"";flex:none;width:6px;height:34px;border-radius:99px;background:linear-gradient(var(--gold),var(--green))}
+.hd h1::before{display:none}
+.hl{flex:none;height:46px;width:auto;display:block}:root[data-theme="dark"] .hl{filter:brightness(0) invert(1)}
 .sub{color:var(--mute);margin:0 0 16px;font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -130,7 +131,6 @@ button:disabled{opacity:.5;cursor:default;box-shadow:none}
 :root[data-theme="dark"] .kt tr[data-kx]:hover td{background:#1c2236}
 :root[data-theme="dark"] a{color:#fff;text-decoration:underline;text-underline-offset:2px}
 :root[data-theme="dark"] .hd h1{color:#fff}
-:root[data-theme="dark"] .hd h1::before{background:linear-gradient(#ffc233,#2f5bd0)}
 .hd{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
 .hd h1{margin:0;flex:1;min-width:0}
 .thm{flex:none;width:42px;height:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--chip);color:var(--gold);border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -209,7 +209,7 @@ body.printing::before,body.printing::after{display:none!important}
 <div class="card"><h2 class="sec">Daftarkan santri baru</h2>
 <div class="row"><input id="nama" class="f" placeholder="Nama lengkap" aria-label="Nama lengkap santri"><input id="kelas" class="f" list="kls" placeholder="Kelas (mis. Kelas A)" aria-label="Kelas"><datalist id="kls"></datalist></div>
 <label class="ck" style="margin-top:8px"><input type="checkbox" id="nTf"> Ikut Program Tahfiz</label>
-<details style="margin-top:8px"><summary>Data lengkap (opsional)</summary><div id="bioN"></div></details>
+<div style="margin-top:12px;font-weight:700">Data lengkap (opsional)</div><div id="bioN"></div>
 <p id="err0" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><p id="ok0" class="note"></p>
 <button id="tambah" style="margin-top:8px;width:100%">Tambah santri</button></div>
 </section>
@@ -326,7 +326,7 @@ body.printing::before,body.printing::after{display:none!important}
 </div>
 
 <div id="login" class="ov" hidden style="background:var(--bg);z-index:60"><div class="card" style="max-width:360px;width:100%;margin:auto"><h1 style="font-size:26px;margin:0 0 4px">Na Bi Sa · Rekap Santri</h1><p class="note" style="margin:0 0 12px">Masuk dengan akun TPQ.</p><label for="lgU">Nama pengguna</label><input id="lgU" autocomplete="username" autocapitalize="none"><label for="lgP" style="margin-top:8px">Kata sandi</label><input id="lgP" type="password" autocomplete="current-password"><p id="lgErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><button id="lgOk" style="width:100%;margin-top:8px">Masuk</button></div></div>
-<div id="uz" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ustaz/ustazah</h2><label for="uzU">Nama pengguna (yang dipakai login)</label><input id="uzU" autocapitalize="none"><label for="uzR" style="margin-top:8px">Peran</label><select id="uzR"><option value="ustaz">Ustaz/ustazah (kelas tertentu)</option><option value="pengganti">Guru pengganti (hanya presensi &amp; penilaian)</option><option value="admin">Admin (semua kelas)</option></select><label class="ck" id="uzAkW" style="margin-top:8px" hidden><input type="checkbox" id="uzAk" checked> Akun aktif (hilangkan centang jika tugas pengganti sudah selesai)</label><div id="uzKw" style="margin-top:8px"><label>Kelas yang dipegang</label><div id="uzK" style="max-height:30vh;overflow:auto"></div></div><label class="ck" style="margin-top:8px"><input type="checkbox" id="uzTf"> Pengajar Program Tahfiz</label>
+<div id="uz" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ustaz/ustazah</h2><label for="uzU">Nama pengguna (yang dipakai login)</label><input id="uzU" autocapitalize="none"><label for="uzR" style="margin-top:8px">Peran</label><select id="uzR"><option value="ustaz">Ustaz/ustazah (kelas tertentu)</option><option value="pengganti">Guru pengganti (hanya presensi &amp; penilaian)</option><option value="admin">Admin (semua kelas)</option></select><label class="ck" id="uzAkW" style="margin-top:8px" hidden><input type="checkbox" id="uzAk" checked> Akun aktif (hilangkan centang jika tugas pengganti sudah selesai)</label><div id="uzKw" style="margin-top:8px"><label id="uzKl">Kelas yang dipegang</label><div id="uzK" style="max-height:30vh;overflow:auto"></div></div><label class="ck" style="margin-top:8px"><input type="checkbox" id="uzTf"> Pengajar Program Tahfiz</label>
 <label class="ck" style="margin-top:8px"><input type="checkbox" id="uzBd"> Bendahara (mengelola keuangan)</label>
 <label class="ck" style="margin-top:8px"><input type="checkbox" id="uzLk"> Boleh melihat keuangan (tanpa mengedit)</label>
 <p id="uzErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p><div class="row" style="margin-top:8px"><button id="uzOk" class="f">Simpan</button><button id="uzNo" class="alt f">Batal</button></div></div></div>
@@ -435,7 +435,7 @@ function render(){
  if(TAB===6&&!canFv())TAB=1;$("tb6").hidden=!canFv();
  for(const n of [1,2,3,4,5,6,7]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
  const rn=$("roleNote");
- if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz/ustazah, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin.":(isPg()?"Guru pengganti":(ME.sebut||"Ustaz"))+(ME.off?" · akun dinonaktifkan admin":"")+" kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")+(ME.tahfiz&&!isPg()?" · Program Tahfiz":"")}else rn.hidden=true;
+ if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz/ustazah, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin"+((ME.kelas||[]).length?" · memegang kelas: "+ME.kelas.map(k=>k||"Tanpa kelas").join(", "):"")+".":(isPg()?"Guru pengganti":(ME.sebut||"Ustaz"))+(ME.off?" · akun dinonaktifkan admin":"")+" kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")+(ME.tahfiz&&!isPg()?" · Program Tahfiz":"")}else rn.hidden=true;
  const ks=[...new Set([...S.santri.map(kl),...S.santri.flatMap(s=>(s.hist||[]).map(x=>x.k)),...KQ])].filter(k=>!hid(k)&&(!isPg()||canK(k))).sort();
  if(KF&&!ks.includes(KF))KF="";
  $("kf").innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option ${k===KF?"selected":""}>${esc(k)}</option>`).join("");
@@ -596,7 +596,7 @@ function uzR(){
  $("uzCard").hidden=!(DB&&isAdm());
  if(!DB||!isAdm())return;
  const L=S.ustaz||[];
- $("uzList").innerHTML=L.length?[...L].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<div class="ent top" style="align-items:center"><span><b>${esc(uzName(u.id))}</b> <span class="tag">${u.role==="admin"?"Admin":u.role==="pengganti"?"Pengganti"+(u.aktif===false?" · nonaktif":""):(u.sebut||"Ustaz")}</span>${u.tahfiz?' <span class="tag">Tahfiz</span>':""}${u.bendahara?' <span class="tag">Bendahara</span>':u.lihatKeu?' <span class="tag">Lihat keuangan</span>':""}${u.lengkap||u.hp?`<br><span class="note">${esc(u.lengkap||"")}${u.lengkap&&u.hp?" · ":""}${u.hp?`<a href="https://wa.me/${waNum(u.hp)}" target="_blank" rel="noopener">${esc(u.hp)}</a>`:""}</span>`:""}${u.role==="admin"?"":`<br><span class="note">${esc((u.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada kelas")}</span>`}</span><span><button class="ed" data-uzed="${esc(u.id)}">Ubah</button><button class="del" data-uzdel="${esc(u.id)}">Hapus</button></span></div>`).join(""):'<div class="empty">Belum ada ustaz terdaftar.</div>';
+ $("uzList").innerHTML=L.length?[...L].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<div class="ent top" style="align-items:center"><span><b>${esc(uzName(u.id))}</b> <span class="tag">${u.role==="admin"?"Admin":u.role==="pengganti"?"Pengganti"+(u.aktif===false?" · nonaktif":""):(u.sebut||"Ustaz")}</span>${u.tahfiz?' <span class="tag">Tahfiz</span>':""}${u.bendahara?' <span class="tag">Bendahara</span>':u.lihatKeu?' <span class="tag">Lihat keuangan</span>':""}${u.lengkap||u.hp?`<br><span class="note">${esc(u.lengkap||"")}${u.lengkap&&u.hp?" · ":""}${u.hp?`<a href="https://wa.me/${waNum(u.hp)}" target="_blank" rel="noopener">${esc(u.hp)}</a>`:""}</span>`:""}<br><span class="note">${esc((u.role==="admin"?"Semua kelas · memegang: ":"")+((u.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||(u.role==="admin"?"-":"belum ada kelas")))}</span></span><span><button class="ed" data-uzed="${esc(u.id)}">Ubah</button><button class="del" data-uzdel="${esc(u.id)}">Hapus</button></span></div>`).join(""):'<div class="empty">Belum ada ustaz terdaftar.</div>';
 }
 function uzOpen(id){
  const u=id?(S.ustaz||[]).find(x=>x.id===id):null;UZID=id||null;
@@ -605,7 +605,7 @@ function uzOpen(id){
  const all=[...new Set([...S.santri.map(s=>s.kelas||""),...KQ,...sel])].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
  $("uzK").innerHTML=all.map(k=>`<label class="ck" style="margin:4px 0"><input type="checkbox" data-uzk="${esc(k)}"${sel.has(k)?" checked":""}> ${esc(k||"Tanpa kelas")}</label>`).join("");
  uzTog();$("uzAk").checked=!(u&&u.aktif===false);$("uzTf").checked=!!(u&&u.tahfiz);$("uzBd").checked=!!(u&&u.bendahara);$("uzLk").checked=!!(u&&u.lihatKeu);$("uzErr").textContent="";$("uz").hidden=false}
-function uzTog(){const r=$("uzR").value,pg=r==="pengganti";$("uzKw").hidden=r==="admin";$("uzAkW").hidden=!pg;for(const i of ["uzTf","uzBd","uzLk"])$(i).closest("label").hidden=pg}
+function uzTog(){const r=$("uzR").value,pg=r==="pengganti";$("uzKw").hidden=false;$("uzKl").textContent=r==="admin"?"Kelas yang dipegang (opsional). Admin tetap bisa mengubah semua kelas. Pilihan ini hanya dipakai untuk nama ustaz/ustazah di rapor dan laporan.":"Kelas yang dipegang";$("uzAkW").hidden=!pg;for(const i of ["uzTf","uzBd","uzLk"])$(i).closest("label").hidden=pg}
 $("uzR").onchange=uzTog;
 $("uzAdd").onclick=()=>uzOpen(null);
 $("sQ").oninput=()=>r1();$("sK").onchange=()=>r1();
@@ -616,7 +616,7 @@ $("uzList").onclick=async e=>{const ed=e.target.closest("[data-uzed]"),dl=e.targ
   if(!(await ask("Hapus "+uzName(id)+" dari daftar ustaz/ustazah? Akun loginnya tetap ada, tapi hanya bisa melihat. Untuk guru pengganti, lebih aman pilih Ubah lalu hilangkan centang \"Akun aktif\".",{ok:"Hapus"})))return;
   try{await DB.collection("ustaz").doc(id).delete()}catch(x){fail(x)}}};
 $("uzOk").onclick=async()=>{const un=$("uzU").value.trim();if(!un){$("uzErr").textContent="Isi nama pengguna.";return}
- const id=UZID||uzMail(un),role=$("uzR").value,kelas=role==="admin"?[]:[...$("uzK").querySelectorAll("[data-uzk]:checked")].map(i=>i.dataset.uzk);
+ const id=UZID||uzMail(un),role=$("uzR").value,kelas=[...$("uzK").querySelectorAll("[data-uzk]:checked")].map(i=>i.dataset.uzk);
  if(id===MYMAIL&&role!=="admin"){$("uzErr").textContent="Anda tidak bisa menurunkan peran akun sendiri.";return}
  try{await DB.collection("ustaz").doc(id).set({nama:uzName(id),role,kelas,tahfiz:role!=="pengganti"&&$("uzTf").checked,bendahara:role!=="pengganti"&&$("uzBd").checked,lihatKeu:role!=="pengganti"&&$("uzLk").checked,aktif:role==="pengganti"?$("uzAk").checked:true},{merge:true})}catch(x){return fail(x)}
  $("uz").hidden=true};
@@ -626,7 +626,7 @@ function rAk(){
  const m=rawU.find(x=>x.id===MYMAIL);
  $("akNama").textContent=(m&&m.lengkap)||uzName(MYMAIL)||"";
  $("akPeran").textContent=!ME?"Belum terdaftar sebagai ustaz/ustazah":ME.role==="admin"?"Admin"+(ME.sebut?" · "+ME.sebut:""):(isPg()?"Guru pengganti":(ME.sebut||"Ustaz/ustazah"));
- $("akKelas").textContent=ME?(ME.role==="admin"?"Semua kelas":((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"Belum ada kelas")):"-";
+ $("akKelas").textContent=ME?(ME.role==="admin"?"Semua kelas"+((ME.kelas||[]).length?" · memegang: "+ME.kelas.map(k=>k||"Tanpa kelas").join(", "):""):((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"Belum ada kelas")):"-";
  $("akFoto").innerHTML=m&&typeof m.foto==="string"&&m.foto.startsWith("data:image/")?`<img src="${esc(m.foto)}" alt="Foto profil" style="width:100%;height:100%;object-fit:cover">`:esc((uzName(MYMAIL)||"?").charAt(0).toUpperCase());
  if(m&&!AKF){AKF=true;$("akLeng").value=m.lengkap||"";$("akSebut").value=m.sebut||"";$("akHp").value=m.hp||"";$("akAlamat").value=m.alamat||"";$("akKet").value=m.ket||""}
  $("akSimpan").disabled=!m;$("akGanti").disabled=!m;
@@ -897,7 +897,7 @@ $("list").onclick=async e=>{const ed=e.target.closest("[data-edit]"),b=e.target.
 
 function pjLap(c){
  const k=c.kelas||"";
- let L=(S.ustaz||[]).filter(u=>u.role!=="admin"&&u.role!=="pengganti"&&(u.kelas||[]).includes(k));
+ let L=(S.ustaz||[]).filter(u=>u.role!=="pengganti"&&(u.kelas||[]).includes(k));
  if(!L.length&&MYMAIL){const me=(S.ustaz||[]).find(u=>u.id===MYMAIL);if(me)L=[me]}
  if(!L.length)return "Ustaz/ustazah: -";
  const sb=L.length===1&&L[0].sebut?L[0].sebut:"Ustaz/ustazah";
@@ -1134,7 +1134,7 @@ const tgP=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",mo
 const tgM=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"";
 const predik=v=>typeof v!=="number"?"":v>=90?"Sangat Baik":v>=80?"Baik":v>=70?"Cukup":"Perlu Bimbingan";
 const TPQ_ALAMAT="Jl. Semolowaru Tengah 5/9 Surabaya",TPQ_KEPALA="Ahmad Bustanurrido",TPQ_KOTA="Surabaya";
-function rpWalas(c,ref){const k=ref?kelasPada(c,ref):kl(c);const n=rawU.filter(x=>x.role!=="pengganti"&&x.role!=="admin"&&x.lengkap&&(x.kelas||[]).includes(k)).map(u=>(u.sebut?u.sebut+" ":"")+u.lengkap);return [...new Set(n)].join(" & ")}
+function rpWalas(c,ref){const k=ref?kelasPada(c,ref):kl(c);const n=rawU.filter(x=>x.role!=="pengganti"&&x.lengkap&&(x.kelas||[]).includes(k)).map(u=>(u.sebut?u.sebut+" ":"")+u.lengkap);return [...new Set(n)].join(" & ")}
 const rpAlamat=()=>TPQ_ALAMAT;
 const rpKepala=()=>TPQ_KEPALA;
 const mnum=v=>{const t=String(v==null?"":v).trim().replace(",",".");return t===""||isNaN(+t)?null:+t};
@@ -1474,6 +1474,7 @@ $("mnFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
   const tg=gs.map(g=>g.tgl).find(x=>x)||today(),ym=tg.slice(0,7);
   MNA={dari:ymAdd(ym,-3)+"-01",sampai:lastDay(ym),groups:gs};gs.forEach(mnPrep);mnRender();$("mn").hidden=false;$("mn").scrollTop=0}catch(x){ask("Gagal membaca file: "+((x&&x.message)||x),{cancel:false})}};
 
+document.querySelectorAll("h1").forEach(h=>{const i=document.createElement("img");i.className="hl";i.alt="";i.src=LOGO;i.setAttribute("aria-hidden","true");h.prepend(i)});
 </script>
 <script>
 (function(){const b=document.getElementById("thm"),mc=document.querySelector('meta[name="theme-color"]');
