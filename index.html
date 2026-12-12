@@ -245,8 +245,8 @@ body.printing::before,body.printing::after{display:none!important}
 </section>
 
 <section id="t6" hidden>
-<div class="card"><div class="top"><h2 class="sec" style="margin:0">Keuangan TPQ</h2><input type="month" id="kBulan" aria-label="Bulan" style="width:auto"></div></div>
-<div class="row" style="margin-bottom:16px"><button type="button" class="f" id="kvTx">Transaksi</button><button type="button" class="f alt" id="kvSpp">Rekap SPP santri</button></div>
+<div class="card"><div class="top"><h2 class="sec" style="margin:0" id="kJdl">Keuangan TPQ</h2><input type="month" id="kBulan" aria-label="Bulan" style="width:auto"></div></div>
+<div class="row" style="margin-bottom:16px" id="kvRow"><button type="button" class="f" id="kvTx">Transaksi</button><button type="button" class="f alt" id="kvSpp">Rekap SPP santri</button></div>
 <div id="kTx">
 <div class="card" id="kRo" hidden><p class="note" style="margin:0">Anda hanya bisa melihat keuangan, tidak bisa mengubahnya.</p></div>
 <div class="card" id="kForm"><h2 class="sec">Catat transaksi</h2>
@@ -358,6 +358,8 @@ body.printing::before,body.printing::after{display:none!important}
 <div id="spx" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec" id="spxT">SPP</h2>
 <label class="ck"><input type="checkbox" id="spxOk"> Sudah bayar</label>
 <label for="spxTgl" style="margin-top:8px">Tanggal bayar</label><input type="date" id="spxTgl">
+<div id="spxKas"><label for="spxJml" style="margin-top:8px">Nominal SPP (Rp)</label><input id="spxJml" type="number" inputmode="numeric" min="0"><label for="spxAkun" style="margin-top:8px">Masuk ke</label><select id="spxAkun"><option value="cash">Cash</option><option value="rek">Rekening</option></select></div>
+<p id="spxErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <label for="spxCat" style="margin-top:8px">Catatan</label><input id="spxCat" placeholder="mis. + seragam">
 <div class="row" style="margin-top:10px"><button class="f" id="spxSave">Simpan</button><button class="alt f" id="spxNo">Batal</button></div></div></div>
 <div id="kx" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec">Ubah transaksi</h2>
@@ -407,6 +409,7 @@ const isPg=()=>!!(DB&&ME&&ME.role==="pengganti");
 const canM=()=>!DB||isAdm()||!!(ME&&ME.munaqisy&&!isPg());
 const canT=()=>!DB||isAdm()||!!(ME&&ME.tahfiz&&!isPg());
 const canF=()=>!DB||isAdm()||!!(ME&&ME.bendahara&&!isPg());
+const canSpp=()=>!DB||!!(ME&&!ME.off&&!isPg());
 const canFv=()=>canF()||!!(ME&&ME.lihatKeu&&!isPg());
 const canReg=()=>!DB||(!!ME&&!isPg());
 const kelasPada=(s,t)=>{const h=s.hist;if(!h||!h.length)return kl(s);let k=h[0].k;for(const x of h)if(x.dari<=t)k=x.k;return k};
@@ -449,13 +452,14 @@ $("cpCopy").onclick=async()=>{const x=$("cpX");x.focus();x.select();let ok=false
 $("cpClose").onclick=()=>{$("cp").hidden=true};
 
 function build(){S.rapor=rawR;S.pres=rawP;S.tf=rawT;S.ustaz=rawU;ME=(()=>{const m=rawU.find(x=>x.id===MYMAIL);return m?{role:m.role,kelas:(m.role==="pengganti"&&m.aktif===false)?[]:(m.kelas||[]),off:m.role==="pengganti"&&m.aktif===false,sebut:m.sebut||"",tahfiz:!!m.tahfiz,bendahara:!!m.bendahara,lihatKeu:!!m.lihatKeu,munaqisy:!!m.munaqisy}:null})();
- S.keu=rawK;S.keuAwal=rawKA;S.spp=rawSpp;
- if(DB&&canFv()&&!KSUB){KSUB=true;UN.push(DB.collection("keuangan").onSnapshot(q=>{const r=q.docs.map(d=>({id:d.id,...d.data()}));rawK=r.filter(x=>x.id!=="_awal"&&x.jenis!=="spp");rawSpp=r.filter(x=>x.jenis==="spp");const a=r.find(x=>x.id==="_awal");rawKA=a?{mulai:a.mulai,cash:+a.cash||0,rek:+a.rek||0}:null;build()},()=>{KSUB=false}))}S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:(d.lengkap||d.nama||"").trim(),lengkap:(d.lengkap||d.nama||"").trim(),kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));
+ S.keu=rawK;S.keuAwal=rawKA;S.spp=[...rawSpp.filter(o=>!rawSN.some(n=>n.id===o.id)),...rawSN];
+ if(DB&&canSpp()&&!SSUB){SSUB=true;UN.push(DB.collection("spp").onSnapshot(q=>{rawSN=q.docs.map(d=>({id:d.id,...d.data()}));build()},()=>{SSUB=false}))}
+ if(DB&&canFv()&&!KSUB){KSUB=true;UN.push(DB.collection("keuangan").onSnapshot(q=>{const r=q.docs.map(d=>({id:d.id,...d.data()}));rawK=r.filter(x=>x.id!=="_awal"&&x.jenis!=="spp");rawSpp=r.filter(x=>x.jenis==="spp");if(canF())spPindah(rawSpp);const a=r.find(x=>x.id==="_awal");rawKA=a?{mulai:a.mulai,cash:+a.cash||0,rek:+a.rek||0}:null;build()},()=>{KSUB=false}))}S.sert=rawC;S.naik=rawN;S.santri=rawS.map(d=>({...d,id:d.id,nama:(d.lengkap||d.nama||"").trim(),lengkap:(d.lengkap||d.nama||"").trim(),kelas:d.kelas||"",hist:d.hist||[],entri:rawE.filter(e=>e.sid===d.id)}));
  S.santri=S.santri.filter(s=>!hid(s.kelas)&&(!isPg()||canS(s)));render()}
 function render(){
  S.santri.forEach(x=>{if(x.lengkap)x.nama=x.lengkap});
  document.body.classList.toggle("pg",isPg());if(isPg()&&(TAB===1||TAB===4||TAB===6||TAB===7))TAB=2;
- if(TAB===6&&!canFv())TAB=1;$("tb6").hidden=!canFv();if(TAB===7&&!canM())TAB=2;$("tb7").hidden=!canM();
+ if(TAB===6&&!canSpp()&&!canFv())TAB=isPg()?2:1;$("tb6").hidden=!canSpp()&&!canFv();$("tb6").textContent=canFv()?"Keuangan TPQ":"Rekap SPP";if(TAB===7&&!canM())TAB=2;$("tb7").hidden=!canM();
  for(const n of [1,2,3,4,5,6,7]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
  const rn=$("roleNote");
  if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz/ustazah, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin"+((ME.kelas||[]).length?" · memegang kelas: "+ME.kelas.map(k=>k||"Tanpa kelas").join(", "):"")+".":(isPg()?"Guru pengganti":(ME.sebut||"Ustaz"))+(ME.off?" · akun dinonaktifkan admin":"")+" kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")+(ME.tahfiz&&!isPg()?" · Program Tahfiz":"")}else rn.hidden=true;
@@ -755,21 +759,26 @@ function kR(){
  sppR();
 }
 /* ===== REKAP SPP SANTRI ===== */
-var rawSpp=[],SPV=false,SPTH=today().slice(0,4),SPX=null,SPI=null;
+var rawSpp=[],rawSN=[],SSUB=false,SPV=false,SPTH=today().slice(0,4),SPX=null,SPI=null;
 const BLS=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const spRec=()=>S.spp.filter(x=>String(x.th)===SPTH);
-const spList=()=>[...S.santri].sort((a,b)=>a.nama.localeCompare(b.nama,"id")).map((c,i)=>{const r=spRec().find(x=>x.sid===c.id);return {b:{},cat:{},...r,id:spId(SPTH,c.id),sid:c.id,jenis:"spp",th:SPTH,no:i+1,nama:c.nama}});
+const spList=()=>[...spSantri()].sort((a,b)=>a.nama.localeCompare(b.nama,"id")).map((c,i)=>{const r=spRec().find(x=>x.sid===c.id);return {b:{},cat:{},...r,id:spId(SPTH,c.id),sid:c.id,jenis:"spp",th:SPTH,no:i+1,nama:c.nama}});
 const spPaid=(x,m)=>!!(x.b&&x.b[m]!=null);
 const spTgl=t=>t?t.slice(8)+"/"+t.slice(5,7)+(t.slice(0,4)===SPTH?"":"/"+t.slice(2,4)):"";
 const spId=(th,sid)=>"spp_"+th+"_"+sid;
-const spNama=x=>{const c=x.sid&&S.santri.find(y=>y.id===x.sid);return c?c.nama:x.nama};
-async function spHapus(ids){if(DB)await Promise.all(ids.map(i=>DB.collection("keuangan").doc(i).delete()));else{S.spp=S.spp.filter(x=>!ids.includes(x.id));local()}}
-async function spPut(d){const {id,...v}=d;if(DB)await DB.collection("keuangan").doc(id).set(v);else{const i=S.spp.findIndex(x=>x.id===id);if(i<0)S.spp.push(d);else S.spp[i]=d;local()}}
+const spSantri=()=>(DB?rawS.map(d=>{const n=(d.lengkap||d.nama||"").trim();return {id:d.id,nama:n,lengkap:n,kelas:d.kelas||""}}):S.santri).filter(c=>!isQ(c)&&!hid(c.kelas));
+let SPMV=false;
+async function spPindah(L){const o=L.filter(x=>x.sid).slice(0,200);if(!o.length||SPMV)return;SPMV=true;
+ try{const bt=DB.batch();o.forEach(({id,...v})=>{bt.set(DB.collection("spp").doc(id),v,{merge:true});bt.delete(DB.collection("keuangan").doc(id))});await bt.commit()}catch(e){}SPMV=false}
+const spNama=x=>{const c=x.sid&&spSantri().find(y=>y.id===x.sid);return c?c.nama:x.nama};
+async function spHapus(ids){if(DB)await Promise.all(ids.flatMap(i=>[DB.collection("spp").doc(i).delete(),DB.collection("keuangan").doc(i).delete()]));else{S.spp=S.spp.filter(x=>!ids.includes(x.id));local()}}
+async function spPut(d){const {id,...v}=d;if(DB)await DB.collection("spp").doc(id).set(v);else{const i=S.spp.findIndex(x=>x.id===id);if(i<0)S.spp.push(d);else S.spp[i]=d;local()}}
 function sppR(){
+ const fv=canFv();if(!fv)SPV=true;$("kvRow").hidden=!fv;$("kJdl").textContent=fv?"Keuangan TPQ":"Rekap SPP santri";if(!fv)$("kRo").hidden=true;
  $("kTx").hidden=SPV;$("kSpp").hidden=!SPV;$("kBulan").hidden=SPV;
  $("kvTx").classList.toggle("alt",SPV);$("kvSpp").classList.toggle("alt",!SPV);
- const ed=canF();$("spImp").hidden=!ed;$("spClr").hidden=!ed||!spRec().length;
- const th=[...new Set([today().slice(0,4),SPTH,...S.spp.map(x=>String(x.th))])].sort();
+ const ed=canSpp(),bd=canF();$("spImp").hidden=!bd;$("spClr").hidden=!bd||!spRec().length;
+ const Y=+today().slice(0,4),th=[...new Set([...[-1,0,1,2].map(i=>String(Y+i)),SPTH,...S.spp.map(x=>String(x.th))])].sort();
  $("spTh").innerHTML=th.map(t=>`<option>${esc(t)}</option>`).join("");$("spTh").value=SPTH;
  const all=spList(),q=$("spQ").value.trim().toLowerCase();
  const L=all.filter(x=>spNama(x).toLowerCase().includes(q));
@@ -779,20 +788,29 @@ function sppR(){
 $("kvTx").onclick=()=>{SPV=false;sppR()};$("kvSpp").onclick=()=>{SPV=true;sppR()};
 $("spTh").onchange=e=>{SPTH=e.target.value;sppR()};
 $("spQ").oninput=()=>sppR();
-$("spTb").onclick=e=>{const td=e.target.closest("[data-m]");if(!td||!canF())return;const x=spList().find(y=>y.id===td.closest("tr").dataset.sp);if(!x)return;const m=+td.dataset.m,p=spPaid(x,m);
- SPX={id:x.id,m};$("spxT").textContent=x.nama+" - "+BLS[m-1]+" "+x.th;$("spxTgl").value=p?x.b[m]:today();$("spxCat").value=(x.cat||{})[m]||"";$("spxOk").checked=p||!$("spxCat").value;$("spx").hidden=false};
+$("spTb").onclick=e=>{const td=e.target.closest("[data-m]");if(!td||!canSpp())return;const x=spList().find(y=>y.id===td.closest("tr").dataset.sp);if(!x)return;const m=+td.dataset.m,p=spPaid(x,m);
+ SPX={id:x.id,m};$("spxT").textContent=x.nama+" - "+BLS[m-1]+" "+x.th;$("spxTgl").value=p?x.b[m]:today();$("spxCat").value=(x.cat||{})[m]||"";$("spxOk").checked=p||!$("spxCat").value;
+ $("spxKas").hidden=p;$("spxErr").textContent="";try{$("spxJml").value=localStorage.getItem("nabisa-spp-nominal")||""}catch(e){}$("spx").hidden=false};
 $("spxNo").onclick=()=>{$("spx").hidden=true};
-$("spxSave").onclick=async()=>{const x=spList().find(y=>y.id===SPX.id);if(!x||!canF())return;const m=SPX.m,b={...x.b},cat={...x.cat},c=$("spxCat").value.trim();
- if($("spxOk").checked)b[m]=$("spxTgl").value;else delete b[m];if(c)cat[m]=c;else delete cat[m];
- try{await spPut({...x,b,cat})}catch(e){return fail(e)}$("spx").hidden=true;sppR()};
+$("spxSave").onclick=async()=>{const x=spList().find(y=>y.id===SPX.id);if(!x||!canSpp())return;const m=SPX.m,b={...x.b},cat={...x.cat},c=$("spxCat").value.trim();
+ const ok=$("spxOk").checked,lunas=spPaid(x,m),baru=ok&&!lunas,batal=!ok&&lunas,jml=Math.round(+$("spxJml").value),tgl=$("spxTgl").value||today();
+ if(baru&&!(jml>0)){$("spxErr").textContent="Isi nominal SPP.";return}
+ if(ok)b[m]=tgl;else delete b[m];if(c)cat[m]=c;else delete cat[m];
+ const d={...x,b,cat},kid="sppkas_"+x.th+"_"+m+"_"+x.sid,kas={tgl,akun:$("spxAkun").value,jenis:"masuk",ket:`SPP (${x.nama})`,jumlah:jml};
+ $("spxSave").disabled=true;
+ try{if(DB){const bt=DB.batch(),{id,...v}=d;bt.set(DB.collection("spp").doc(id),v);
+   if(baru)bt.set(DB.collection("keuangan").doc(kid),kas);if(batal)bt.delete(DB.collection("keuangan").doc(kid));await bt.commit()}
+  else{if(baru||batal)S.keu=S.keu.filter(y=>y.id!==kid);if(baru)S.keu.push({id:kid,...kas});await spPut(d);render()}
+  if(baru)try{localStorage.setItem("nabisa-spp-nominal",jml)}catch(e){}
+  $("spx").hidden=true;sppR()}catch(e){fail(e)}$("spxSave").disabled=false};
 $("spClr").onclick=async()=>{if(!canF())return;const ids=spRec().map(x=>x.id);
- if(!ids.length||!(await ask(`Hapus SEMUA catatan pembayaran SPP tahun ${SPTH}? Nama santri tetap ada. Tidak bisa dikembalikan. Unduh Excel dulu kalau perlu cadangan.`,{ok:"Hapus semua"})))return;
+ if(!ids.length||!(await ask(`Hapus SEMUA catatan pembayaran SPP tahun ${SPTH}? Nama santri dan transaksi di keuangan tetap ada. Tidak bisa dikembalikan. Unduh Excel dulu kalau perlu cadangan.`,{ok:"Hapus semua"})))return;
  try{await spHapus(ids)}catch(x){return fail(x)}sppR()};
 const spOpt=(list,sel)=>list.map(c=>`<option value="${esc(c.id)}"${c.id===sel?" selected":""}>${esc(c.nama+" · kelas "+kl(c))}</option>`).join("");
-const spUrut=()=>[...S.santri].sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
+const spUrut=()=>[...spSantri()].sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
 /* konfirmasi kecocokan nama sebelum impor */
 function spMatch(p){const al=alLoad(),used=new Set(),pairs=[];p.sel=p.out.map(()=>"");
- p.out.forEach((o,i)=>{const n=ipN(o.nama);S.santri.forEach(c=>{const v=al[n]===c.id?1:Math.max(simS(n,ipN(c.lengkap||"")),simS(n,ipN(c.nama)));if(v>=.6)pairs.push([v,i,c.id])})});
+ p.out.forEach((o,i)=>{const n=ipN(o.nama);spSantri().forEach(c=>{const v=al[n]===c.id?1:Math.max(simS(n,ipN(c.lengkap||"")),simS(n,ipN(c.nama)));if(v>=.6)pairs.push([v,i,c.id])})});
  pairs.sort((a,b)=>b[0]-a[0]).forEach(([v,i,id])=>{if(!p.sel[i]&&!used.has(id)){p.sel[i]=id;used.add(id)}})}
 const spLama=()=>S.spp.filter(x=>String(x.th)===SPI.th&&!x.sid);
 function spConf(){const P=SPI,n=P.sel.filter(Boolean).length,lama=spLama().length,L=spUrut(),top=$("spmL")?$("spmL").scrollTop:0;
@@ -806,7 +824,7 @@ function spConf(){const P=SPI,n=P.sel.filter(Boolean).length,lama=spLama().lengt
  if($("spmLm"))$("spmLm").onchange=e=>{P.hapus=e.target.checked};
  $("spmNo").onclick=()=>{$("spm").hidden=true};
  $("spmOk").onclick=async()=>{$("spmOk").disabled=true;const old=P.hapus?spLama().map(x=>x.id):[];
-  try{const al=alLoad(),docs=[];P.out.forEach((o,i)=>{const c=S.santri.find(y=>y.id===P.sel[i]);if(!c)return;al[ipN(o.nama)]=c.id;docs.push({...o,id:spId(P.th,c.id),sid:c.id,nama:c.nama})});
+  try{const al=alLoad(),docs=[];P.out.forEach((o,i)=>{const c=spSantri().find(y=>y.id===P.sel[i]);if(!c)return;al[ipN(o.nama)]=c.id;docs.push({...o,id:spId(P.th,c.id),sid:c.id,nama:c.nama})});
    await Promise.all(docs.map(spPut));if(old.length)await spHapus(old);try{localStorage.setItem(ALK,JSON.stringify(al))}catch(e){}
    SPTH=P.th;$("spm").hidden=true;sppR();ask(`${docs.length} santri diimpor, ${P.out.length-docs.length} dilewati.`,{cancel:false})}catch(e){$("spm").hidden=true;fail(e)}}}
 const spDate=v=>{if(typeof v==="number")return new Date(Date.UTC(1899,11,30)+v*864e5).toISOString().slice(0,10);const r=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v||"");return r&&+r[3]>2000?r[3]+"-"+pad(+r[2])+"-"+pad(+r[1]):""};
@@ -824,7 +842,7 @@ function spParse(cells){
 $("spImp").onclick=()=>$("spFile").click();
 $("spFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!canF())return;
  try{const {th,out}=spParse((await xlsxBook(await f.arrayBuffer()))[0].cells);
-  if(!S.santri.length)return ask("Data Santri masih kosong atau belum termuat.",{cancel:false});
+  if(!spSantri().length)return ask("Data Santri masih kosong atau belum termuat.",{cancel:false});
   SPI={th,out,hapus:true};spMatch(SPI);spConf()}catch(x){ask("Gagal impor: "+x.message,{cancel:false})}};
 const spDoc=()=>({file:"rekap-spp-"+SPTH,pages:[{land:true,sign:"Bendahara",sheets:[{name:"Rekap SPP "+SPTH,judul:"REKAPITULASI SPP",sub:"Tahun "+SPTH,cw:[5,30,...Array(12).fill(11)],head:["No","Nama",...BLS.map(b=>b.slice(0,3))],fmt:["c","t",...Array(12).fill("c")],
  rows:spList().map((x,i)=>({k:"",c:[String(i+1),spNama(x),...BLS.map((_,j)=>[spPaid(x,j+1)?"✓ "+spTgl(x.b[j+1]):"",(x.cat||{})[j+1]||""].join(" ").trim())]}))}]}]});
@@ -1032,13 +1050,13 @@ const FCFG={apiKey:"AIzaSyAFzTuB9OM5vYauwCvPeISS1rzb5s9Jf6o",authDomain:"buku-pr
 // Kalau masih "ISI", aplikasi jalan tanpa login dan data hanya di HP ini.
 let UN=[];
 function startCloud(fs){
- DB=fs;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;rawS=[];rawE=[];rawP=[];rawC=[];rawR=[];S.rapor=[];rawN=null;rawU=[];rawT=[];rawK=[];rawKA=null;rawSpp=[];S.spp=[];KSUB=false;ME=null;render();
+ DB=fs;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;rawS=[];rawE=[];rawP=[];rawC=[];rawR=[];S.rapor=[];rawN=null;rawU=[];rawT=[];rawK=[];rawKA=null;rawSpp=[];rawSN=[];SSUB=false;S.spp=[];KSUB=false;ME=null;render();
  const sub=(n,f)=>fs.collection(n).onSnapshot(q=>{f(q);build()},fail);
  const rows=q=>q.docs.map(d=>({id:d.id,...d.data()}));
  UN=[sub("santri",q=>{rawS=rows(q)}),sub("setoran",q=>{rawE=rows(q)}),sub("presensi",q=>{rawP=rows(q)}),sub("sertifikasi",q=>{rawC=rows(q)}),sub("ustaz",q=>{rawU=rows(q)}),sub("tahfiz",q=>{rawT=rows(q)}),
   sub("meta",q=>{const pv=q.docs.find(x=>x.id==="privat");rawPR=pv&&Array.isArray(pv.data().kelas)?pv.data().kelas:[];const d=q.docs.find(x=>x.id==="naik");try{rawN=d?{tgl:d.data().tgl,map:JSON.parse(d.data().map)}:null}catch(e){rawN=null}}),fs.collection("rapor").onSnapshot(q=>{rawR=rows(q);build()},()=>{})];
 }
-function stopCloud(){UN.forEach(f=>f());UN=[];DB=null;rawU=[];rawPR=[];ME=null;MYMAIL="";AKF=false;S.tf=[];rawT=[];rawK=[];rawKA=null;rawSpp=[];S.spp=[];KSUB=false;S.keu=[];S.keuAwal=null;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;render()}
+function stopCloud(){UN.forEach(f=>f());UN=[];DB=null;rawU=[];rawPR=[];ME=null;MYMAIL="";AKF=false;S.tf=[];rawT=[];rawK=[];rawKA=null;rawSpp=[];rawSN=[];SSUB=false;S.spp=[];KSUB=false;S.keu=[];S.keuAwal=null;S.santri=[];S.pres=[];S.sert=[];S.naik=null;S.aktif=null;render()}
 (function(){
  if(!FCFG.apiKey||FCFG.apiKey==="ISI")return;
  if(!window.firebase){ask("Layanan online tidak bisa dimuat. Periksa koneksi internet lalu buka ulang aplikasi.",{cancel:false});return}
