@@ -259,12 +259,11 @@ body.printing::before,body.printing::after{display:none!important}
 <div class="card"><p class="note" id="kNote" style="margin:0 0 8px">Ketuk baris di tabel untuk mengubah atau menghapus transaksi.</p><div class="row"><button class="alt f" id="kXls">Unduh Excel</button><button class="alt f" id="kPdf">Cetak / PDF</button><button class="alt f" id="kAwal">Atur saldo awal</button></div></div>
 </div>
 <div id="kSpp" hidden>
-<div class="card"><div class="row"><div class="f"><label for="spTh">Tahun</label><select id="spTh"></select></div><div class="f"><label for="spBl">Status bulan</label><select id="spBl"></select></div></div>
+<div class="card"><div class="row"><div class="f"><label for="spTh">Tahun</label><select id="spTh"></select></div></div>
 <label for="spQ" style="margin-top:8px">Cari nama</label><input id="spQ" type="search">
-<p id="spSum" style="margin:10px 0 0;font-weight:700"></p>
-<label class="ck" style="margin-top:8px"><input type="checkbox" id="spBelum"> Tampilkan yang belum bayar saja</label></div>
+</div>
 <div class="card"><p class="note" id="spNote" style="margin:0 0 8px"></p><div id="spTb" style="overflow:auto;max-height:70vh"></div></div>
-<div class="card"><div class="row"><button class="alt f" id="spAdd">Tambah santri</button><button class="alt f" id="spImp">Impor Excel</button><button class="alt f" id="spXls">Unduh Excel</button><button class="alt f" id="spPdf">Cetak / PDF</button></div><input type="file" id="spFile" accept=".xlsx" hidden></div>
+<div class="card"><div class="row"><button class="alt f" id="spImp">Impor Excel</button><button class="alt f" id="spXls">Unduh Excel</button><button class="alt f" id="spPdf">Cetak / PDF</button></div><button type="button" class="del" id="spClr" style="margin-top:10px">Hapus semua data SPP tahun ini</button><input type="file" id="spFile" accept=".xlsx" hidden></div>
 </div>
 </section>
 
@@ -355,6 +354,7 @@ body.printing::before,body.printing::after{display:none!important}
 <label for="teCat" style="margin-top:8px">Catatan</label><textarea id="teCat" rows="2"></textarea>
 <p id="teErr" role="alert" style="color:var(--danger);font-size:14px;margin:6px 0 0"></p>
 <div class="row" style="margin-top:8px"><button id="teOk" class="f">Simpan perubahan</button><button id="teNo" class="alt f">Batal</button></div></div></div>
+<div id="spm" class="ov" hidden><div class="card" style="max-width:520px;width:100%;margin:auto"><h2 class="sec" id="spmT"></h2><div id="spmB"></div></div></div>
 <div id="spx" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec" id="spxT">SPP</h2>
 <label class="ck"><input type="checkbox" id="spxOk"> Sudah bayar</label>
 <label for="spxTgl" style="margin-top:8px">Tanggal bayar</label><input type="date" id="spxTgl">
@@ -755,38 +755,60 @@ function kR(){
  sppR();
 }
 /* ===== REKAP SPP SANTRI ===== */
-var rawSpp=[],SPV=false,SPTH=today().slice(0,4),SPM=+today().slice(5,7),SPX=null;
+var rawSpp=[],SPV=false,SPTH=today().slice(0,4),SPX=null,SPI=null;
 const BLS=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-const spList=()=>S.spp.filter(x=>String(x.th)===SPTH).sort((a,b)=>a.no-b.no);
+const spRec=()=>S.spp.filter(x=>String(x.th)===SPTH);
+const spList=()=>[...S.santri].sort((a,b)=>a.nama.localeCompare(b.nama,"id")).map((c,i)=>{const r=spRec().find(x=>x.sid===c.id);return {b:{},cat:{},...r,id:spId(SPTH,c.id),sid:c.id,jenis:"spp",th:SPTH,no:i+1,nama:c.nama}});
 const spPaid=(x,m)=>!!(x.b&&x.b[m]!=null);
 const spTgl=t=>t?t.slice(8)+"/"+t.slice(5,7)+(t.slice(0,4)===SPTH?"":"/"+t.slice(2,4)):"";
-const spId=(th,nama)=>"spp_"+th+"_"+slug(nama);
+const spId=(th,sid)=>"spp_"+th+"_"+sid;
+const spNama=x=>{const c=x.sid&&S.santri.find(y=>y.id===x.sid);return c?c.nama:x.nama};
+async function spHapus(ids){if(DB)await Promise.all(ids.map(i=>DB.collection("keuangan").doc(i).delete()));else{S.spp=S.spp.filter(x=>!ids.includes(x.id));local()}}
 async function spPut(d){const {id,...v}=d;if(DB)await DB.collection("keuangan").doc(id).set(v);else{const i=S.spp.findIndex(x=>x.id===id);if(i<0)S.spp.push(d);else S.spp[i]=d;local()}}
 function sppR(){
  $("kTx").hidden=SPV;$("kSpp").hidden=!SPV;$("kBulan").hidden=SPV;
  $("kvTx").classList.toggle("alt",SPV);$("kvSpp").classList.toggle("alt",!SPV);
- const ed=canF();$("spAdd").hidden=$("spImp").hidden=!ed;
+ const ed=canF();$("spImp").hidden=!ed;$("spClr").hidden=!ed||!spRec().length;
  const th=[...new Set([today().slice(0,4),SPTH,...S.spp.map(x=>String(x.th))])].sort();
  $("spTh").innerHTML=th.map(t=>`<option>${esc(t)}</option>`).join("");$("spTh").value=SPTH;
- $("spBl").innerHTML=BLS.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("");$("spBl").value=SPM;
- const all=spList(),n=all.filter(x=>spPaid(x,SPM)).length,q=$("spQ").value.trim().toLowerCase();
- $("spSum").textContent=all.length?`${BLS[SPM-1]}: ${n} sudah bayar, ${all.length-n} belum (dari ${all.length} santri)`:"";
- const L=all.filter(x=>x.nama.toLowerCase().includes(q)&&(!$("spBelum").checked||!spPaid(x,SPM)));
- $("spNote").textContent=!all.length?(ed?"Belum ada data. Ketuk Impor Excel untuk memasukkan rekap SPP.":"Belum ada data SPP."):ed?"Ketuk kotak bulan untuk mencatat pembayaran. Tanda * berarti ada catatan.":"Tanda * berarti ada catatan.";
- $("spTb").innerHTML=L.length?`<table class="kt spt"><thead><tr class="xh"><th>Nama</th>${BLS.map(b=>`<th>${b.slice(0,3)}</th>`).join("")}</tr></thead><tbody>${L.map(x=>`<tr data-sp="${esc(x.id)}"><td>${esc(x.nama)}</td>${BLS.map((_,i)=>{const m=i+1,c=(x.cat||{})[m]||"",p=spPaid(x,m);return `<td data-m="${m}" title="${esc(c)}">${p?`<span class="ok">✓</span><br><small>${spTgl(x.b[m])}</small>`:"-"}${c?"*":""}</td>`}).join("")}</tr>`).join("")}</tbody></table>`:"";
+ const all=spList(),q=$("spQ").value.trim().toLowerCase();
+ const L=all.filter(x=>spNama(x).toLowerCase().includes(q));
+ $("spNote").textContent=!all.length?"Data Santri masih kosong.":ed?"Daftar mengikuti Data Santri. Ketuk kotak bulan untuk mencatat pembayaran. Tanda * berarti ada catatan.":"Tanda * berarti ada catatan.";
+ $("spTb").innerHTML=L.length?`<table class="kt spt"><thead><tr class="xh"><th>Nama</th>${BLS.map(b=>`<th>${b.slice(0,3)}</th>`).join("")}</tr></thead><tbody>${L.map(x=>`<tr data-sp="${esc(x.id)}"><td>${esc(spNama(x))}</td>${BLS.map((_,i)=>{const m=i+1,c=(x.cat||{})[m]||"",p=spPaid(x,m);return `<td data-m="${m}" title="${esc(c)}">${p?`<span class="ok">✓</span><br><small>${spTgl(x.b[m])}</small>`:"-"}${c?"*":""}</td>`}).join("")}</tr>`).join("")}</tbody></table>`:"";
 }
 $("kvTx").onclick=()=>{SPV=false;sppR()};$("kvSpp").onclick=()=>{SPV=true;sppR()};
-$("spTh").onchange=e=>{SPTH=e.target.value;sppR()};$("spBl").onchange=e=>{SPM=+e.target.value;sppR()};
-$("spQ").oninput=$("spBelum").onchange=()=>sppR();
-$("spTb").onclick=e=>{const td=e.target.closest("[data-m]");if(!td||!canF())return;const x=S.spp.find(y=>y.id===td.closest("tr").dataset.sp);if(!x)return;const m=+td.dataset.m,p=spPaid(x,m);
- SPX={id:x.id,m};$("spxT").textContent=x.nama+" - "+BLS[m-1]+" "+x.th;$("spxOk").checked=true;$("spxTgl").value=p?x.b[m]:today();$("spxCat").value=(x.cat||{})[m]||"";$("spxOk").checked=p||!$("spxCat").value;$("spx").hidden=false};
+$("spTh").onchange=e=>{SPTH=e.target.value;sppR()};
+$("spQ").oninput=()=>sppR();
+$("spTb").onclick=e=>{const td=e.target.closest("[data-m]");if(!td||!canF())return;const x=spList().find(y=>y.id===td.closest("tr").dataset.sp);if(!x)return;const m=+td.dataset.m,p=spPaid(x,m);
+ SPX={id:x.id,m};$("spxT").textContent=x.nama+" - "+BLS[m-1]+" "+x.th;$("spxTgl").value=p?x.b[m]:today();$("spxCat").value=(x.cat||{})[m]||"";$("spxOk").checked=p||!$("spxCat").value;$("spx").hidden=false};
 $("spxNo").onclick=()=>{$("spx").hidden=true};
-$("spxSave").onclick=async()=>{const x=S.spp.find(y=>y.id===SPX.id);if(!x||!canF())return;const m=SPX.m,b={...x.b},cat={...x.cat},c=$("spxCat").value.trim();
+$("spxSave").onclick=async()=>{const x=spList().find(y=>y.id===SPX.id);if(!x||!canF())return;const m=SPX.m,b={...x.b},cat={...x.cat},c=$("spxCat").value.trim();
  if($("spxOk").checked)b[m]=$("spxTgl").value;else delete b[m];if(c)cat[m]=c;else delete cat[m];
  try{await spPut({...x,b,cat})}catch(e){return fail(e)}$("spx").hidden=true;sppR()};
-$("spAdd").onclick=async()=>{if(!canF())return;const nama=((await ask("Nama santri",{input:"",ok:"Tambah"}))||"").trim();if(!nama)return;const id=spId(SPTH,nama);
- if(S.spp.some(x=>x.id===id))return ask("Nama itu sudah ada.",{cancel:false});
- try{await spPut({id,jenis:"spp",th:SPTH,no:Math.max(0,...spList().map(x=>x.no))+1,nama,b:{},cat:{}})}catch(e){return fail(e)}sppR()};
+$("spClr").onclick=async()=>{if(!canF())return;const ids=spRec().map(x=>x.id);
+ if(!ids.length||!(await ask(`Hapus SEMUA catatan pembayaran SPP tahun ${SPTH}? Nama santri tetap ada. Tidak bisa dikembalikan. Unduh Excel dulu kalau perlu cadangan.`,{ok:"Hapus semua"})))return;
+ try{await spHapus(ids)}catch(x){return fail(x)}sppR()};
+const spOpt=(list,sel)=>list.map(c=>`<option value="${esc(c.id)}"${c.id===sel?" selected":""}>${esc(c.nama+" · kelas "+kl(c))}</option>`).join("");
+const spUrut=()=>[...S.santri].sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
+/* konfirmasi kecocokan nama sebelum impor */
+function spMatch(p){const al=alLoad(),used=new Set(),pairs=[];p.sel=p.out.map(()=>"");
+ p.out.forEach((o,i)=>{const n=ipN(o.nama);S.santri.forEach(c=>{const v=al[n]===c.id?1:Math.max(simS(n,ipN(c.lengkap||"")),simS(n,ipN(c.nama)));if(v>=.6)pairs.push([v,i,c.id])})});
+ pairs.sort((a,b)=>b[0]-a[0]).forEach(([v,i,id])=>{if(!p.sel[i]&&!used.has(id)){p.sel[i]=id;used.add(id)}})}
+const spLama=()=>S.spp.filter(x=>String(x.th)===SPI.th&&!x.sid);
+function spConf(){const P=SPI,n=P.sel.filter(Boolean).length,lama=spLama().length,L=spUrut(),top=$("spmL")?$("spmL").scrollTop:0;
+ $("spmT").textContent="Cocokkan nama - SPP "+P.th;
+ $("spmB").innerHTML=`<p class="note" style="margin:0 0 8px">Periksa setiap nama. Yang tidak dipilih akan dilewati. Cocok: <b>${n}</b> dari ${P.out.length}.</p>
+ <div id="spmL" style="max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${P.out.map((o,i)=>`<div style="padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px"><b>${esc(o.nama)}</b>${P.sel[i]?"":' <span style="color:var(--danger)">dilewati</span>'}<select data-i="${i}" style="margin-top:6px"><option value="">- Lewati -</option>${spOpt(L,P.sel[i])}</select></div>`).join("")}</div>
+ ${lama?`<label class="ck" style="margin-top:10px"><input type="checkbox" id="spmLm"${P.hapus?" checked":""}> Hapus ${lama} data lama yang belum terhubung ke Data Santri</label>`:""}
+ <div class="row" style="margin-top:10px"><button type="button" class="f" id="spmOk"${n?"":" disabled"}>Impor ${n} santri</button><button type="button" class="alt f" id="spmNo">Batal</button></div>`;
+ $("spmL").scrollTop=top;$("spm").hidden=false;
+ $("spmL").onchange=e=>{const i=+e.target.dataset.i,v=e.target.value,u=P.sel.indexOf(v);if(v&&u>=0&&u!==i)P.sel[u]="";P.sel[i]=v;spConf()};
+ if($("spmLm"))$("spmLm").onchange=e=>{P.hapus=e.target.checked};
+ $("spmNo").onclick=()=>{$("spm").hidden=true};
+ $("spmOk").onclick=async()=>{$("spmOk").disabled=true;const old=P.hapus?spLama().map(x=>x.id):[];
+  try{const al=alLoad(),docs=[];P.out.forEach((o,i)=>{const c=S.santri.find(y=>y.id===P.sel[i]);if(!c)return;al[ipN(o.nama)]=c.id;docs.push({...o,id:spId(P.th,c.id),sid:c.id,nama:c.nama})});
+   await Promise.all(docs.map(spPut));if(old.length)await spHapus(old);try{localStorage.setItem(ALK,JSON.stringify(al))}catch(e){}
+   SPTH=P.th;$("spm").hidden=true;sppR();ask(`${docs.length} santri diimpor, ${P.out.length-docs.length} dilewati.`,{cancel:false})}catch(e){$("spm").hidden=true;fail(e)}}}
 const spDate=v=>{if(typeof v==="number")return new Date(Date.UTC(1899,11,30)+v*864e5).toISOString().slice(0,10);const r=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v||"");return r&&+r[3]>2000?r[3]+"-"+pad(+r[2])+"-"+pad(+r[1]):""};
 function spParse(cells){
  const rs=Object.keys(cells).map(Number).sort((a,b)=>a-b);let th=SPTH,col=null,hr=0;const out=[];
@@ -797,15 +819,15 @@ function spParse(cells){
   for(let m=1;m<=12;m++){const c=col+m-1,p=cells[r][c],v=d[c];
    if(p===true)b[m]=v!=null?spDate(v):"";
    const note=[p,v].filter(t=>typeof t==="string"&&t.trim()&&!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(t.trim())||t==="15/09/0206").join(" ");if(note)cat[m]=note.trim()}
-  out.push({id:spId(th,nama),jenis:"spp",th,no:+cells[r][0]||out.length+1,nama,b,cat})}
+  out.push({jenis:"spp",th,no:+cells[r][0]||out.length+1,nama,b,cat})}
  return {th,out}}
 $("spImp").onclick=()=>$("spFile").click();
 $("spFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!canF())return;
  try{const {th,out}=spParse((await xlsxBook(await f.arrayBuffer()))[0].cells);
-  if(!(await ask(`Impor ${out.length} santri untuk tahun ${th}? Data dengan nama yang sama akan diganti.`,{ok:"Impor"})))return;
-  await Promise.all(out.map(spPut));SPTH=th;sppR()}catch(x){ask("Gagal impor: "+x.message,{cancel:false})}};
+  if(!S.santri.length)return ask("Data Santri masih kosong atau belum termuat.",{cancel:false});
+  SPI={th,out,hapus:true};spMatch(SPI);spConf()}catch(x){ask("Gagal impor: "+x.message,{cancel:false})}};
 const spDoc=()=>({file:"rekap-spp-"+SPTH,pages:[{land:true,sign:"Bendahara",sheets:[{name:"Rekap SPP "+SPTH,judul:"REKAPITULASI SPP",sub:"Tahun "+SPTH,cw:[5,30,...Array(12).fill(11)],head:["No","Nama",...BLS.map(b=>b.slice(0,3))],fmt:["c","t",...Array(12).fill("c")],
- rows:spList().map((x,i)=>({k:"",c:[String(i+1),x.nama,...BLS.map((_,j)=>[spPaid(x,j+1)?"✓ "+spTgl(x.b[j+1]):"",(x.cat||{})[j+1]||""].join(" ").trim())]}))}]}]});
+ rows:spList().map((x,i)=>({k:"",c:[String(i+1),spNama(x),...BLS.map((_,j)=>[spPaid(x,j+1)?"✓ "+spTgl(x.b[j+1]):"",(x.cat||{})[j+1]||""].join(" ").trim())]}))}]}]});
 $("spXls").onclick=()=>{if(!canFv())return;try{const d=spDoc();xDl(xlsx(d),d.file+".xlsx")}catch(e){xErr(e)}};
 $("spPdf").onclick=()=>{if(!canFv())return;xPrint(spDoc()).catch(xErr)};
 $("kBulan").onchange=e=>{KB=e.target.value||KB;kR()};
