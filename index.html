@@ -313,8 +313,8 @@ body.printing::before,body.printing::after{display:none!important}
 
 </section>
 <section id="t7" hidden>
-<div class="card" id="mfCard"><h2 class="sec">Buat form penilaian munaqosyah</h2><p class="note" style="margin:0 0 10px">Pilih jilid. Daftar santri dan nama ustaz/ustazah terisi otomatis sesuai template form, lalu tinggal diunduh.</p>
-<div class="row"><div class="f" style="flex:2 1 220px"><label for="mfJ">Jilid</label><select id="mfJ"></select></div><div class="f"><label for="mfT">Tanggal munaqosyah</label><input type="date" id="mfT"></div></div>
+<div class="card" id="mfCard"><h2 class="sec">Buat form penilaian munaqosyah</h2><p class="note" style="margin:0 0 10px">Pilih satu atau beberapa jilid. Kalau lebih dari satu, hasilnya tetap satu file Excel dengan satu lembar per jilid. Daftar santri dan nama ustaz/ustazah terisi otomatis sesuai template form, lalu tinggal diunduh.</p>
+<div class="row"><div class="f" style="flex:2 1 220px"><label id="mfJl">Jilid (boleh pilih lebih dari satu)</label><div id="mfJ" role="group" aria-labelledby="mfJl"></div></div><div class="f"><label for="mfT">Tanggal munaqosyah</label><input type="date" id="mfT"></div></div>
 <label for="mfM" style="margin-top:8px">Nama munaqisy (opsional)</label><input id="mfM" placeholder="Boleh dikosongkan, diisi tangan di form">
 <p class="note" id="mfU" style="margin:8px 0 0"></p>
 <details style="margin-top:8px" open><summary>Santri di form</summary><div id="mfL"></div></details>
@@ -1068,20 +1068,22 @@ const MF_ST="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<sty
 const mjl=k=>{const m=/^(?:kelas|jilid|tilawati)?\s*([1-6])(?!\d)/i.exec((k||"").trim());if(m)return "Jilid "+m[1];if(/ghorib|gharib/i.test(k||""))return "Ghorib";if(/tajwid/i.test(k||""))return "Tajwid";return null};
 const QN="Al-Qur'an",mfK=k=>/\btto\b/i.test(k||"")?null:/qur.?an/i.test(k||"")?QN:mjl(k),mfO=j=>j===QN?99:JL.indexOf(j);
 const mfJuz=s=>{const l=lastE(s.entri||[]);if(!l)return "";const j=String(l.jilid||""),m=/juz\s*(\d+)/i.exec(j);return m?"Juz "+m[1]:j};
-var MFJ="",MFX=new Set();
+var MFJS=new Set(),MFX=new Set(),MFINIT=false;
 const mfGroups=()=>{const g={};S.santri.forEach(s=>{const j=mfK(s.kelas);if(!j)return;(g[j]=g[j]||[]).push(s)});return g};
 const mfSort=a=>[...a].sort((x,y)=>kl(x).localeCompare(kl(y),"id",{numeric:true})||x.nama.localeCompare(y.nama,"id"));
 const mfUst=j=>{const o=[];(S.ustaz||[]).forEach(u=>{if(u.role==="pengganti")return;if((u.kelas||[]).some(k=>mfK(k)===j)){const n=((u.sebut||"")+" "+(u.lengkap||uzName(u.id))).trim();if(n&&!o.includes(n))o.push(n)}});return o.sort((a,b)=>a.localeCompare(b,"id"))};
-const mfPick=()=>{const g=mfGroups();return MFJ&&g[MFJ]?mfSort(g[MFJ]).filter(s=>!MFX.has(s.id)):[]};
-function mfCnt(){const n=mfPick().length;$("mfGo").textContent="Unduh form Excel ("+n+" santri)";$("mfGo").disabled=!n}
+const mfSel=g=>Object.keys(g).filter(j=>MFJS.has(j)).sort((a,b)=>mfO(a)-mfO(b));
+const mfPick=(g=mfGroups())=>mfSel(g).map(j=>({j,L:mfSort(g[j]).filter(s=>!MFX.has(s.id))})).filter(x=>x.L.length);
+function mfCnt(){const P=mfPick(),n=P.reduce((a,x)=>a+x.L.length,0);$("mfGo").textContent="Unduh form Excel ("+n+" santri"+(P.length>1?", "+P.length+" lembar":"")+")";$("mfGo").disabled=!n}
 function mfR(){
- const g=mfGroups(),js=Object.keys(g).sort((a,b)=>mfO(a)-mfO(b)),sel=$("mfJ");
- sel.innerHTML=js.length?js.map(j=>{const ks=[...new Set(g[j].map(kl))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));return `<option value="${esc(j)}">${esc(j)} (${ks.map(esc).join(", ")}) · ${g[j].length} santri</option>`}).join(""):'<option value="">Belum ada santri</option>';
- if(!js.includes(MFJ))MFJ=js[0]||"";sel.value=MFJ;
+ const g=mfGroups(),js=Object.keys(g).sort((a,b)=>mfO(a)-mfO(b));
+ if(!MFINIT&&js.length){MFJS=new Set([js[0]]);MFINIT=true}
+ MFJS=new Set([...MFJS].filter(j=>g[j]));
+ $("mfJ").innerHTML=js.length?js.map(j=>{const ks=[...new Set(g[j].map(kl))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));return `<label class="ck" style="margin:6px 0"><input type="checkbox" data-mj="${esc(j)}"${MFJS.has(j)?" checked":""}> ${esc(j)} (${ks.map(esc).join(", ")}) <span class="note" style="margin:0">· ${g[j].length} santri</span></label>`}).join(""):'<p class="note">Belum ada santri</p>';
  if(!$("mfT").value)$("mfT").value=today();
- const u=MFJ?mfUst(MFJ):[];
- $("mfU").textContent=!MFJ?"":u.length?"Nama ustaz/ustazah di form: "+u.join(" & "):"Nama ustaz/ustazah belum bisa diisi otomatis (belum ada ustaz yang diatur untuk kelas ini). Kolomnya dikosongkan di form.";
- $("mfL").innerHTML=MFJ&&g[MFJ]?mfSort(g[MFJ]).map(s=>`<label class="ck" style="margin:6px 0"><input type="checkbox" data-mf="${esc(s.id)}"${MFX.has(s.id)?"":" checked"}> ${esc(s.nama)} <span class="note" style="margin:0">· ${esc(kl(s))}</span></label>`).join(""):"";
+ const sel=mfSel(g),multi=sel.length>1;
+ $("mfU").innerHTML=!sel.length?"":sel.map(j=>{const u=mfUst(j);return (multi?esc(j)+": ":"Nama ustaz/ustazah di form: ")+(u.length?esc(u.join(" & ")):"belum bisa diisi otomatis (belum ada ustaz yang diatur untuk kelas ini), kolomnya dikosongkan di form.")}).join("<br>");
+ $("mfL").innerHTML=sel.map(j=>(multi?`<div class="note" style="margin:10px 0 0;font-weight:700">${esc(j)}</div>`:"")+mfSort(g[j]).map(s=>`<label class="ck" style="margin:6px 0"><input type="checkbox" data-mf="${esc(s.id)}"${MFX.has(s.id)?"":" checked"}> ${esc(s.nama)} <span class="note" style="margin:0">· ${esc(kl(s))}</span></label>`).join("")).join("");
  mfCnt()}
 function mfSheet(o){
  const N=Math.max(14,o.names.length),sh=N-14,Q=o.label===QN,TL=o.label==="Ghorib"||o.label==="Tajwid"?o.label.toUpperCase():o.label.replace(/^Jilid /,"");
@@ -1101,19 +1103,22 @@ function mfSheet(o){
  '<cols>'+[4.75,36.75,8.75,12.38,8.63,6.25,6.88,10.13,95.25].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")+'</cols>'+
  `<sheetData>${rows}</sheetData><mergeCells count="8">`+["A1:I1","A2:I2","A4:I4","A5:I5","A6:A7","B6:B7","C6:C7","I6:I7"].map(m=>`<mergeCell ref="${m}"/>`).join("")+'</mergeCells>'+
  '<printOptions/><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0" footer="0"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'}
-function mfBlob(o){
+function mfBlob(os){
  const enc=new TextEncoder(),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',RN="http://schemas.openxmlformats.org/officeDocument/2006/relationships",PK="http://schemas.openxmlformats.org/package/2006/relationships";
- const F=[],add=(n,s)=>F.push({n,d:enc.encode(s)});
- add("[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>');
+ const F=[],add=(n,s)=>F.push({n,d:enc.encode(s)}),n=os.length;
+ const nm=os.map(o=>String(o.label).replace(/[\[\]:*?\/\\]/g," ").slice(0,31)||"Sheet");
+ const ix=Array.from({length:n},(_,i)=>i+1);
+ add("[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+ix.map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>');
  add("_rels/.rels",H+`<Relationships xmlns="${PK}"><Relationship Id="rId1" Type="${RN}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
- add("xl/workbook.xml",H+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RN}"><bookViews><workbookView/></bookViews><sheets><sheet name="SANTRI" sheetId="1" r:id="rId1"/></sheets></workbook>`);
- add("xl/_rels/workbook.xml.rels",H+`<Relationships xmlns="${PK}"><Relationship Id="rId1" Type="${RN}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RN}/styles" Target="styles.xml"/><Relationship Id="rId3" Type="${RN}/theme" Target="theme/theme1.xml"/></Relationships>`);
- add("xl/styles.xml",MF_ST);add("xl/theme/theme1.xml",MF_TH);add("xl/worksheets/sheet1.xml",mfSheet(o));
+ add("xl/workbook.xml",H+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RN}"><bookViews><workbookView/></bookViews><sheets>${ix.map(i=>`<sheet name="${XE(nm[i-1])}" sheetId="${i}" r:id="rId${i}"/>`).join("")}</sheets></workbook>`);
+ add("xl/_rels/workbook.xml.rels",H+`<Relationships xmlns="${PK}">${ix.map(i=>`<Relationship Id="rId${i}" Type="${RN}/worksheet" Target="worksheets/sheet${i}.xml"/>`).join("")}<Relationship Id="rId${n+1}" Type="${RN}/styles" Target="styles.xml"/><Relationship Id="rId${n+2}" Type="${RN}/theme" Target="theme/theme1.xml"/></Relationships>`);
+ add("xl/styles.xml",MF_ST);add("xl/theme/theme1.xml",MF_TH);os.forEach((o,i)=>add(`xl/worksheets/sheet${i+1}.xml`,mfSheet(o)));
  return zipStore(F)}
-$("mfJ").onchange=e=>{MFJ=e.target.value;MFX.clear();mfR()};
+$("mfJ").onchange=e=>{const t=e.target;if(t.dataset.mj===undefined)return;if(t.checked)MFJS.add(t.dataset.mj);else MFJS.delete(t.dataset.mj);mfR()};
 $("mfL").onchange=e=>{const t=e.target;if(t.dataset.mf===undefined)return;if(t.checked)MFX.delete(t.dataset.mf);else MFX.add(t.dataset.mf);mfCnt()};
-$("mfGo").onclick=()=>{try{const L=mfPick();if(!L.length)return;
- xDl(mfBlob({label:MFJ,names:L.map(s=>s.nama),jil:MFJ===QN?L.map(mfJuz):null,ust:mfUst(MFJ),tgl:$("mfT").value,mun:$("mfM").value.trim()}),"form-munaqosyah-"+slug(MFJ)+".xlsx")}catch(e){xErr(e)}};
+$("mfGo").onclick=()=>{try{const P=mfPick();if(!P.length)return;const tgl=$("mfT").value,mun=$("mfM").value.trim();
+ const os=P.map(({j,L})=>({label:j,names:L.map(s=>s.nama),jil:j===QN?L.map(mfJuz):null,ust:mfUst(j),tgl,mun}));
+ xDl(mfBlob(os),"form-munaqosyah-"+(P.length>3?P.length+"-jilid":P.map(x=>slug(x.j)).join("-"))+".xlsx")}catch(e){xErr(e)}};
 
 $("kXls").onclick=()=>{if(!canFv())return;try{const d=xDataK();xDl(xlsx(d),d.file+".xlsx")}catch(e){xErr(e)}};
 $("kPdf").onclick=()=>{if(!canFv())return;xPrint(xDataK()).catch(xErr)};
