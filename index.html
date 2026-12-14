@@ -492,8 +492,9 @@ const t=$("pTgl").value||today(),ok=WD(t),v=S.santri.filter(s=>!KF||kelasPada(s,
  $("pAll").hidden=!ok||!v.some(canS);
  $("pInfo").textContent=ok?new Date(t+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"Pilih tanggal yang valid.";
  $("pList").innerHTML=!ok?"":v.length?v.map(s=>{const p=pget(s.id,t);return `<div class="ent"><b>${esc(s.nama)}</b><div class="row" style="margin-top:4px">${ST.map(x=>`<button class="chip pb ${x}${p&&p.st===x?" on":""}" data-s="${s.id}" data-v="${x}"${canS(s)?"":" disabled"}>${x}</button>`).join("")}</div></div>`}).join(""):'<div class="empty">Belum ada santri. Daftarkan dulu di tab Pendaftaran.</div>';
- const tandaAlpa=(sid,bl)=>{let n=0;S.pres.filter(p=>p.sid===sid&&p.tgl.startsWith(bl)).sort((a,b)=>a.tgl.localeCompare(b.tgl)).forEach(p=>{n=p.st==="Alpa"?n+1:0});
-  return n>=5?`<br><small style="display:inline-block;background:#b91c1c;color:#fff;border-radius:6px;padding:1px 7px;font-weight:700">Alpa ${n}x berturut-turut</small>`:""};
+ const tandaAlpa=(sid,bl)=>{let a=0,u=[];S.pres.filter(p=>p.sid===sid&&p.tgl.startsWith(bl)).sort((x,y)=>x.tgl.localeCompare(y.tgl)).forEach(p=>{a=p.st==="Alpa"?a+1:0;if(p.st==="Izin"||p.st==="Sakit")u.push(p.st);else u=[]});
+  const lbl=(t,w)=>`<br><small style="display:inline-block;background:${w};border-radius:6px;padding:1px 7px;font-weight:700">${t} berturut-turut</small>`;
+  return a>=5?lbl(`Alpa ${a}x`,"#b91c1c;color:#fff"):u.length>=5?lbl(`${[...new Set(u)].sort().join("/")} ${u.length}x`,"#fcd34d;color:#422006"):""};
  $("pTitle").textContent="Rekap kehadiran - "+bulanTxt(BL);
  $("pRk").innerHTML=S.santri.filter(s=>!KF||kelasBulan(s,BL).has(KF)).map(s=>`<tr><td>${esc(s.nama)}${tandaAlpa(s.id,BL)}</td>${ST.map(x=>`<td>${S.pres.filter(p=>p.sid===s.id&&p.tgl.startsWith(BL)&&p.st===x&&(!KF||kelasPada(s,p.tgl)===KF)).length}</td>`).join("")}</tr>`).join("");
 }
