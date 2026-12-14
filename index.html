@@ -329,10 +329,10 @@ body.printing::before,body.printing::after{display:none!important}
 <section id="t7" hidden>
 <div class="card" id="rsCard"><h2 class="sec">Rapor santri</h2>
 <label for="rsPer">Periode yang dikirim</label><select id="rsPer"></select>
-<p class="note" style="margin:8px 0">Buka rapor untuk mengisi. Centang santri yang berhak menerima, lalu kirim.</p>
+<p class="note" style="margin:8px 0">Buka rapor untuk mengisi. Centang santri yang berhak menerima, lalu download atau cetak.</p>
 <label class="ck"><input type="checkbox" id="rsAll"> Pilih semua yang rapornya sudah ada</label>
 <div id="rsList" style="max-height:60vh;overflow:auto"></div>
-<button type="button" id="rsGo" style="width:100%;margin-top:10px">Kirim ke wali</button></div>
+<div class="row" style="margin-top:10px"><button type="button" class="f" id="rsGo">Download PDF</button><button type="button" class="alt f" id="rsPrint">Cetak</button></div></div>
 <div class="card" id="mfCard"><h2 class="sec">Buat form penilaian munaqosyah</h2><p class="note" style="margin:0 0 10px">Pilih satu atau beberapa jilid. Kalau lebih dari satu, hasilnya tetap satu file Excel dengan satu lembar per jilid. Daftar santri dan nama ustaz/ustazah terisi otomatis sesuai template form, lalu tinggal diunduh.</p>
 <div class="row"><div class="f" style="flex:2 1 220px"><label id="mfJl">Jilid (boleh pilih lebih dari satu)</label><div id="mfJ" role="group" aria-labelledby="mfJl"></div></div><div class="f"><label for="mfT">Tanggal munaqosyah</label><input type="date" id="mfT"></div></div>
 <label for="mfM" style="margin-top:8px">Nama munaqisy (opsional)</label><input id="mfM" placeholder="Boleh dikosongkan, diisi tangan di form">
@@ -1434,18 +1434,17 @@ let RPC=null,RSP="",RSSEL=new Set();
 const rpCur=()=>S.santri.find(x=>x.id===RPC);
 const rsKey=r=>r.dari+"_"+r.sampai;
 const rsRec=sid=>S.rapor.find(r=>r.sid===sid&&rsKey(r)===RSP);
-const rsSent=()=>{try{return JSON.parse(localStorage.getItem("nabisa-rpkirim"))||{}}catch(e){return {}}};
 const rsSantri=()=>S.santri.filter(canS).sort((a,b)=>kl(a).localeCompare(kl(b),"id",{numeric:true})||a.nama.localeCompare(b.nama,"id"));
 function rsR(){const per=[...new Set(S.rapor.map(rsKey))].sort((a,b)=>b.split("_")[1].localeCompare(a.split("_")[1])||b.localeCompare(a));
  if(!per.includes(RSP))RSP=per[0]||"";
  $("rsPer").innerHTML=per.length?per.map(p=>{const [d,e]=p.split("_");return `<option value="${esc(p)}">${esc(tgM(d)+" – "+tgM(e))}</option>`}).join(""):"<option value=''>Belum ada rapor</option>";$("rsPer").value=RSP;
- const sent=rsSent(),L=rsSantri(),top=$("rsList").scrollTop;
- $("rsList").innerHTML=L.map(c=>{const r=rsRec(c.id),st=!r?"Belum diisi":sent[r.id]?"Chat sudah dibuka":c.hp?"Siap dikirim":"Nomor wali kosong";
-  return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-ck="${esc(c.id)}" aria-label="Pilih ${esc(c.nama)}"${r&&c.hp?(RSSEL.has(c.id)?" checked":""):" disabled"} style="width:20px;height:20px;flex:none"><span style="flex:1"><b>${esc(c.lengkap||c.nama)}</b><br><small class="note">Kelas ${esc(kl(c))} · ${st}</small></span><button type="button" class="alt" data-rp="${esc(c.id)}">Rapor</button></div>`}).join("");
+ const L=rsSantri(),top=$("rsList").scrollTop;
+ $("rsList").innerHTML=L.map(c=>{const r=rsRec(c.id),st=r?"Sudah diisi":"Belum diisi";
+  return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-ck="${esc(c.id)}" aria-label="Pilih ${esc(c.nama)}"${r?(RSSEL.has(c.id)?" checked":""):" disabled"} style="width:20px;height:20px;flex:none"><span style="flex:1"><b>${esc(c.lengkap||c.nama)}</b><br><small class="note">Kelas ${esc(kl(c))} · ${st}</small></span><button type="button" class="alt" data-rp="${esc(c.id)}">Rapor</button></div>`}).join("");
  $("rsList").scrollTop=top;rsBtn()}
-function rsBtn(){const n=rsSantri().filter(c=>RSSEL.has(c.id)&&c.hp&&rsRec(c.id)).length;$("rsGo").textContent=n?`Kirim ke wali (${n} santri)`:"Kirim ke wali";$("rsGo").disabled=!n}
+function rsBtn(){const n=rsSantri().filter(c=>RSSEL.has(c.id)&&rsRec(c.id)).length,t=n?` (${n})`:"";$("rsGo").textContent="Download PDF"+t;$("rsPrint").textContent="Cetak"+t;$("rsGo").disabled=$("rsPrint").disabled=!n}
 $("rsPer").onchange=e=>{RSP=e.target.value;RSSEL.clear();$("rsAll").checked=false;rsR()};
-$("rsAll").onchange=e=>{RSSEL=new Set(e.target.checked?rsSantri().filter(c=>c.hp&&rsRec(c.id)).map(c=>c.id):[]);rsR()};
+$("rsAll").onchange=e=>{RSSEL=new Set(e.target.checked?rsSantri().filter(c=>rsRec(c.id)).map(c=>c.id):[]);rsR()};
 $("rsList").onchange=e=>{const id=e.target.dataset.ck;if(!id)return;e.target.checked?RSSEL.add(id):RSSEL.delete(id);rsBtn()};
 $("rsList").onclick=e=>{const b=e.target.closest("[data-rp]");if(!b)return;rpOpen(b.dataset.rp);const r=rsRec(b.dataset.rp);
  if(r){RPD=JSON.parse(JSON.stringify(r));const w=rpWalas(rpCur(),RPD.sampai);if(w)RPD.walas=w;RPD.alamat=TPQ_ALAMAT;RPD.kepala=TPQ_KEPALA;rpForm()}};
@@ -1462,18 +1461,25 @@ async function rpPdfBlob(c,r){const img=new Image(),u=URL.createObjectURL(await 
  obj(5,`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`);
  const x=len;put("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(n=>String(pos[n]).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
  return new Blob(out,{type:"application/pdf"})}
-/* antrean kirim */
-$("rsGo").onclick=()=>{const Q=rsSantri().filter(c=>RSSEL.has(c.id)&&c.hp&&rsRec(c.id)).map(c=>c.id);let i=0;
- const tutup=()=>{$("rs").hidden=true;rsR()};
- const step=()=>{if(i>=Q.length){$("rsT").textContent="Selesai";$("rsB").innerHTML=`<p>${Q.length} santri sudah dilalui.</p><button type="button" id="rsX" style="width:100%">Tutup</button>`;$("rsX").onclick=tutup;return}
-  const c=S.santri.find(x=>x.id===Q[i]),r=c&&rsRec(c.id);if(!r){i++;return step()}
-  $("rsT").textContent=`${i+1} dari ${Q.length}: ${c.lengkap||c.nama}`;
-  $("rsB").innerHTML=`<p class="note">Wali: ${esc(c.wali||"-")} (${esc(c.hp)})</p><button type="button" id="rsPdf" style="width:100%">1. Siapkan PDF</button><button type="button" id="rsWa" style="width:100%;margin-top:8px">2. Buka chat wali</button><p class="note" id="rsM" style="margin:8px 0">Di WhatsApp: lampirkan (📎 atau +) → Dokumen → pilih PDF tadi.</p><div class="row"><button type="button" class="f" id="rsNext">Berikutnya</button><button type="button" class="alt f" id="rsX">Berhenti</button></div>`;
-  $("rsPdf").onclick=async()=>{$("rsM").textContent="Membuat PDF...";try{const d={...r,alamat:TPQ_ALAMAT,kepala:TPQ_KEPALA},fn="rapor-"+slug(c.nama)+"-"+r.sampai+".pdf";xDl(await rpPdfBlob(c,d),fn);$("rsM").textContent="Tersimpan: "+fn+". Sekarang buka chat wali."}catch(e){$("rsM").textContent="Gagal membuat PDF: "+e.message}};
-  $("rsWa").onclick=()=>{window.open("https://wa.me/"+waNum(c.hp)+"?text="+encodeURIComponent(`Assalamu'alaikum. Berikut rapor ananda ${c.lengkap||c.nama} dari TPQ Na Bi Sa.`),"_blank");
-   const s=rsSent();s[r.id]=today();try{localStorage.setItem("nabisa-rpkirim",JSON.stringify(s))}catch(e){}};
-  $("rsNext").onclick=()=>{i++;step()};$("rsX").onclick=tutup};
- $("rs").hidden=false;step()};
+/* cetak / download serentak */
+const rsPilih=()=>rsSantri().filter(c=>RSSEL.has(c.id)&&rsRec(c.id));
+const rsData=c=>({...rsRec(c.id),alamat:TPQ_ALAMAT,kepala:TPQ_KEPALA});
+const rsNama=()=>"rapor-"+(RSP.split("_")[1]||today());
+$("rsPrint").onclick=()=>{const L=rsPilih();if(L.length)prnGo(L.map(c=>`<section class="pt">${rpHTML(c,rsData(c))}</section>`).join(""),rsNama()).catch(e=>ask("Gagal mencetak: "+e.message,{cancel:false}))};
+$("rsGo").onclick=async()=>{const L=rsPilih();if(!L.length)return;let batal=false;
+ $("rsT").textContent="Download PDF";$("rsB").innerHTML=`<p id="rsM" role="status"></p><div id="rsAksi"></div><button type="button" class="alt" id="rsX" style="width:100%;margin-top:8px">Tutup</button>`;
+ $("rsX").onclick=()=>{batal=true;$("rs").hidden=true};$("rs").hidden=false;
+ try{const files=[],pakai={};
+  for(const c of L){if(batal)return;$("rsM").textContent=`Membuat PDF ${files.length+1} dari ${L.length}...`;
+   let n="rapor-"+slug(c.lengkap||c.nama);pakai[n]=(pakai[n]||0)+1;if(pakai[n]>1)n+="-"+pakai[n];
+   files.push(new File([await rpPdfBlob(c,rsData(c))],n+".pdf",{type:"application/pdf"}))}
+  if(batal)return;
+  const bisa=!!(navigator.share&&navigator.canShare&&navigator.canShare({files}));
+  $("rsM").textContent=`${files.length} PDF siap.`+(bisa?' Ketuk tombol di bawah, lalu pilih "Simpan ke File".':"");
+  $("rsAksi").innerHTML=(bisa?`<button type="button" id="rsShare" style="width:100%">Simpan semua PDF</button>`:"")+`<button type="button" class="${bisa?"alt":""}" id="rsZip" style="width:100%;margin-top:8px">Download satu file ZIP</button>`;
+  if(bisa)$("rsShare").onclick=()=>navigator.share({files}).catch(e=>{if(e.name!=="AbortError")$("rsM").textContent="Gagal membuka menu. Pakai tombol ZIP."});
+  $("rsZip").onclick=async()=>{const F=await Promise.all(files.map(async f=>({n:f.name,d:new Uint8Array(await f.arrayBuffer())})));xDl(new Blob([zipStore(F)],{type:"application/zip"}),rsNama()+".zip")};
+ }catch(e){$("rsM").textContent="Gagal membuat PDF: "+e.message}};
 function rpForm(){const c=rpCur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
  const saved=S.rapor.filter(x=>x.sid===c.id).sort((a,b)=>b.dari.localeCompare(a.dari)),has=saved.some(x=>x.id===r.id);
  const grpM=()=>`<div class="rh2">${RPT.mun}</div><p class="note" style="margin:0 0 6px">Isi nilai, batas lulus (min), dan nilai maksimal tiap aspek, misalnya 16 dan 20. Nilai di bawah min berarti belum lulus.</p>`+r.mun.map((x,i)=>`<div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><input data-g="mun" data-i="${i}" data-k="n" value="${esc(x.n)}" placeholder="Aspek" style="flex:1 1 100%"><input data-g="mun" data-i="${i}" data-k="v" value="${esc(x.v)}" placeholder="Nilai" inputmode="decimal" style="flex:1 1 70px;min-width:0"><input data-g="mun" data-i="${i}" data-k="min" value="${esc(x.min||"")}" placeholder="Min lulus" inputmode="decimal" style="flex:1 1 70px;min-width:0"><input data-g="mun" data-i="${i}" data-k="max" value="${esc(x.max||"")}" placeholder="Maks" inputmode="decimal" style="flex:1 1 70px;min-width:0"><button type="button" class="alt" data-del="mun:${i}" style="flex:none;padding:8px 13px" aria-label="Hapus baris">×</button></div>`).join("")+`<button type="button" class="alt" data-add="mun" style="width:100%;margin-bottom:4px">+ Tambah aspek</button><p class="note" id="rpMs" style="margin:6px 0 0">${munLine(r)}</p>`;
