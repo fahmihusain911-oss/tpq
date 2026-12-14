@@ -1296,11 +1296,11 @@ const RPCSS=`.rpd{position:relative;z-index:0;box-sizing:border-box;color:#000;f
 .rpd,.rpd *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rpd .wm,.rpd .rwm{position:absolute;left:50%;top:50%;width:46%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none}
 .rpd .wm{height:auto;opacity:.08;filter:grayscale(1)}.rpd .rwm{display:block;aspect-ratio:170/155}
-.rpd .rk{display:flex;align-items:flex-start;gap:16px;border-bottom:5px double #000;padding-bottom:10px;margin-bottom:14px}
-.rpd .rk img{width:110px;height:auto;flex:none;filter:grayscale(1)}
-.rpd .rk .rt1{flex:1;height:100px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;margin-right:126px;line-height:1}
-.rpd .rk b{display:block;font-size:38px;font-weight:800;letter-spacing:2px;color:#000;margin-top:-5px}
-.rpd .rk em{display:block;font-style:normal;font-size:14px;color:#000;margin:0}.rpd .rk i{display:block;font-style:normal;font-weight:700;font-size:19px;color:#000;margin:0 0 -2px}
+.rpd .rk{display:flex;align-items:center;gap:16px;border-bottom:5px double #000;padding-bottom:10px;margin-bottom:14px}
+.rpd .rk img{width:86px;height:auto;flex:none;filter:grayscale(1)}
+.rpd .rk .rt1{flex:1;height:79px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;margin-right:86px;line-height:1}
+.rpd .rk b{display:block;font-size:28px;font-weight:800;letter-spacing:2px;color:#000;margin-top:-3px}
+.rpd .rk em{display:block;font-style:normal;font-size:12px;color:#000;margin:0}.rpd .rk i{display:block;font-style:normal;font-weight:700;font-size:16px;color:#000;margin:0 0 -1px}
 .rpd .rh{font-weight:700;font-size:13px;color:#000;margin:16px 0 5px;break-after:avoid}
 .rpd .rgap{height:7px}
 .rpd table.rt{width:100%;border-collapse:collapse}
@@ -1323,7 +1323,9 @@ const RPCSS=`.rpd{position:relative;z-index:0;box-sizing:border-box;color:#000;f
 .rpd table.rt.half th,.rpd table.rt.half.hs th{width:60%}
 .rpd table.rt.m th:first-child{width:30%}.rpd table.rt.m th:nth-child(2){width:20%}.rpd table.rt.m th:nth-child(3){width:20%}.rpd table.rt.m th:last-child{width:30%}
 .rpd .rcd table.rt th{width:61.25%}
-.rpd .rfin{page-break-inside:avoid;break-inside:avoid}`;
+.rpd .rfin{page-break-inside:avoid;break-inside:avoid}
+/* cetak: rapatkan jarak (ukuran huruf tetap) agar muat satu halaman */
+@media print{.rpd{line-height:1.3}.rpd .rh{margin:9px 0 3px}.rpd .rgap{height:4px}.rpd table.rt td,.rpd table.rt th{padding-top:1px;padding-bottom:1px}.rpd .rsg{margin-top:8px}.rpd .rsg i{height:44px}.rpd .cat{min-height:0;padding:5px 9px}}`;
 /* Catatan otomatis: positif lalu nasihat. r.cat kosong = pakai otomatis. */
 const CT={
  baik:"Alhamdulillah, ananda menunjukkan perkembangan yang baik dalam membaca Al-Qur'an.",
@@ -1370,7 +1372,7 @@ function rpHTML(c,r,o={}){
  let L=0;const H=t=>`<div class="rh">${String.fromCharCode(65+L++)}. ${t}</div>`;
  const grp=g=>{const a=(r[g]||[]).filter(x=>String(x.n).trim());return a.length?H(RPT[g])+kv(a.map(x=>[x.n,dash(String(x.v).trim())])):""};
  const nl=A.avg==="-"?"-":esc(fmtN(A.avg))+(predik(A.avg)?" ("+predik(A.avg)+")":"");
- let h=`<div class="rpd"${o.noLogo?' style="background:none"':""}>${o.noLogo?'<span class="rwm"></span>':`<img class="wm" src="${LOGO}" alt=""/>`}<style>${RPCSS}</style><div class="rk">${o.noLogo?'<span class="rlg" style="display:block;width:110px;height:100px;flex:none"></span>':`<img src="${LOGO}" alt=""/>`}<div class="rt1"><b>${TPQN}</b><em>${esc(TPQ_ALAMAT)}</em><i>LAPORAN HASIL BELAJAR SANTRI</i></div></div>`;
+ let h=`<div class="rpd"${o.noLogo?' style="background:none"':""}>${o.noLogo?'<span class="rwm"></span>':`<img class="wm" src="${LOGO}" alt=""/>`}<style>${RPCSS}</style><div class="rk">${o.noLogo?'<span class="rlg" style="display:block;width:86px;height:79px;flex:none"></span>':`<img src="${LOGO}" alt=""/>`}<div class="rt1"><b>${TPQN}</b><em>${esc(TPQ_ALAMAT)}</em><i>LAPORAN HASIL BELAJAR SANTRI</i></div></div>`;
  h+=`<table class="rt id"><tr><th>Nama santri</th><td>: ${esc(c.lengkap||c.nama)}</td></tr><tr><th>Kelas</th><td>: ${esc(kls)}</td></tr><tr><th>Periode</th><td>: ${esc(rpPeriode(r))}</td></tr></table>`;
  const bc=[["Posisi akhir periode",esc(A.akhir)],["Rata-rata nilai",nl],["Halaman yang perlu dipelajari lagi",A.ulang.length?esc(A.ulang.join("; ")):"-"]];
  if(A.tf)bc.push(["Tahfiz - posisi akhir",esc(A.tf.pos)],["Tahfiz - rata-rata nilai",A.tf.avg==="-"?"-":esc(fmtN(A.tf.avg))]);
