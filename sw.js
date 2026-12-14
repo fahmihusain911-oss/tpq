@@ -1,6 +1,6 @@
 /* Service worker Na Bi Sa: menyimpan halaman dan pustaka Firebase agar aplikasi bisa dibuka tanpa internet.
    Data (santri, presensi, dll) diurus Firestore sendiri (cache offline di HP). Permintaan Firestore/Auth tidak disentuh. */
-const V = "nabisa-v10";
+const V = "nabisa-v11";
 const PRE = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "favicon.png", "apple-touch-icon.png", "icon-maskable-512.png"];
 const EXT = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",

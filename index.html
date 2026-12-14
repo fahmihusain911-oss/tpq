@@ -304,7 +304,6 @@ body.printing::before,body.printing::after{display:none!important}
 <button id="simpan" style="margin-top:8px;width:100%">Simpan setoran</button></div>
 <div class="card"><h2 class="sec">Riwayat</h2><div id="list"></div></div>
 <button id="lapBtn" class="alt" style="width:100%;margin-bottom:10px">Buat laporan bulanan untuk wali</button>
-<button id="rpBtn" class="alt" style="width:100%;margin-bottom:14px">Buat rapor santri</button>
 </div>
 <div id="tfMain" hidden>
 <div class="card"><h2 class="sec" id="tfJ" style="margin:0"></h2><p class="note" id="tfK"></p>
@@ -328,6 +327,12 @@ body.printing::before,body.printing::after{display:none!important}
 
 </section>
 <section id="t7" hidden>
+<div class="card" id="rsCard"><h2 class="sec">Rapor santri</h2>
+<label for="rsPer">Periode yang dikirim</label><select id="rsPer"></select>
+<p class="note" style="margin:8px 0">Buka rapor untuk mengisi. Centang santri yang berhak menerima, lalu kirim.</p>
+<label class="ck"><input type="checkbox" id="rsAll"> Pilih semua yang rapornya sudah ada</label>
+<div id="rsList" style="max-height:60vh;overflow:auto"></div>
+<button type="button" id="rsGo" style="width:100%;margin-top:10px">Kirim ke wali</button></div>
 <div class="card" id="mfCard"><h2 class="sec">Buat form penilaian munaqosyah</h2><p class="note" style="margin:0 0 10px">Pilih satu atau beberapa jilid. Kalau lebih dari satu, hasilnya tetap satu file Excel dengan satu lembar per jilid. Daftar santri dan nama ustaz/ustazah terisi otomatis sesuai template form, lalu tinggal diunduh.</p>
 <div class="row"><div class="f" style="flex:2 1 220px"><label id="mfJl">Jilid (boleh pilih lebih dari satu)</label><div id="mfJ" role="group" aria-labelledby="mfJl"></div></div><div class="f"><label for="mfT">Tanggal munaqosyah</label><input type="date" id="mfT"></div></div>
 <label for="mfM" style="margin-top:8px">Nama munaqisy (opsional)</label><input id="mfM" placeholder="Boleh dikosongkan, diisi tangan di form">
@@ -386,6 +391,7 @@ body.printing::before,body.printing::after{display:none!important}
 <div class="row" style="margin-top:8px"><button id="eOk" class="f">Simpan perubahan</button><button id="eNo" class="alt f">Batal</button></div></div></div>
 <div id="dlg" class="ov" hidden><div class="card" style="max-width:360px;width:100%;margin:0"><p id="dMsg" style="margin-top:0;white-space:pre-line"></p><input id="dIn" style="margin-bottom:10px"><div class="row"><button id="dOk" class="f">OK</button><button id="dNo" class="alt f">Batal</button></div></div></div>
 <div id="ig" class="igv" hidden><div class="igbar"><div class="igtop"><span id="igMsg"></span><button id="igClose" type="button">Tutup</button></div><div class="igact"><button id="igCopy" type="button">Salin gambar</button><button id="igShare" type="button">Bagikan ke WhatsApp</button></div></div><img id="igImg" alt="Laporan keuangan bulan ini"></div>
+<div id="rs" class="ov" hidden><div class="card" style="max-width:420px;width:100%;margin:auto"><h2 class="sec" id="rsT"></h2><div id="rsB"></div></div></div>
 <div id="rp" class="ov" hidden style="align-items:flex-start"><div class="card" style="max-width:640px;width:100%;margin:0 auto"><div class="top" style="align-items:center"><h2 class="sec" id="rpT"></h2><button type="button" class="alt" id="rpX" style="flex:none">Tutup</button></div><div id="rpB"></div></div></div>
 <div id="mn" class="ov" hidden style="align-items:flex-start"><div class="card" style="max-width:580px;width:100%;margin:0 auto"><h2 class="sec">Impor nilai munaqosyah</h2><div id="mnB"></div></div></div>
 <div id="cp" class="ov" hidden><div class="card" style="max-width:480px;width:100%;margin:0"><h2 class="sec" id="cpT"></h2><textarea id="cpX" rows="14" readonly></textarea><p id="cpMsg" class="note" style="margin-bottom:8px"></p><div class="row"><a id="cpWa" target="_blank" rel="noopener" hidden style="flex:1 1 140px;text-align:center;padding:10px 14px;border-radius:8px;background:#25a244;color:#fff;font-weight:700;text-decoration:none">Kirim WhatsApp</a><button id="cpCopy" class="f">Salin</button><button id="cpClose" class="alt f">Tutup</button></div></div></div>
@@ -459,7 +465,7 @@ function build(){S.rapor=rawR;S.pres=rawP;S.tf=rawT;S.ustaz=rawU;ME=(()=>{const 
 function render(){
  S.santri.forEach(x=>{if(x.lengkap)x.nama=x.lengkap});
  document.body.classList.toggle("pg",isPg());if(isPg()&&(TAB===1||TAB===4||TAB===6||TAB===7))TAB=2;
- if(TAB===6&&!canSpp()&&!canFv())TAB=isPg()?2:1;$("tb6").hidden=!canSpp()&&!canFv();$("tb6").textContent=canFv()?"Keuangan TPQ":"Rekap SPP";if(TAB===7&&!canM())TAB=2;$("tb7").hidden=!canM();
+ if(TAB===6&&!canSpp()&&!canFv())TAB=isPg()?2:1;$("tb6").hidden=!canSpp()&&!canFv();$("tb6").textContent=canFv()?"Keuangan TPQ":"Rekap SPP";if(TAB===7&&isPg())TAB=2;$("tb7").hidden=isPg();$("mfCard").hidden=$("mnCard").hidden=!canM();
  for(const n of [1,2,3,4,5,6,7]){$("t"+n).hidden=TAB!==n;$("tb"+n).classList.toggle("on",TAB===n)}
  const rn=$("roleNote");
  if(DB){rn.hidden=false;rn.textContent=!ME?"Akun Anda belum terdaftar sebagai ustaz/ustazah, jadi hanya bisa melihat. Hubungi admin.":ME.role==="admin"?"Masuk sebagai admin"+((ME.kelas||[]).length?" · memegang kelas: "+ME.kelas.map(k=>k||"Tanpa kelas").join(", "):"")+".":(isPg()?"Guru pengganti":(ME.sebut||"Ustaz"))+(ME.off?" · akun dinonaktifkan admin":"")+" kelas: "+((ME.kelas||[]).map(k=>k||"Tanpa kelas").join(", ")||"belum ada, hanya bisa melihat")+(ME.tahfiz&&!isPg()?" · Program Tahfiz":"")}else rn.hidden=true;
@@ -471,7 +477,7 @@ function render(){
  $("bulan").value=BL;$("pbulan").value=BL;
  const v=vis();
  if(!v.some(s=>s.id===S.aktif))S.aktif=v[0]?v[0].id:null;
- r1();r2();r3();rAk();if(TAB===6)kR();if(TAB===7)mfR();
+ r1();r2();r3();rAk();if(TAB===6)kR();if(TAB===7){if(canM())mfR();rsR()}
 }
 const OPEN={};let TM="t",TL=0,rawT=[],rawK=[],rawKA=null,KSUB=false,KB=today().slice(0,7),SL=0,TS=null,rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
 function r1(){
@@ -1366,7 +1372,7 @@ function catAuto(c,r){
 const gabung=a=>a.length<3?a.join(" dan "):a.slice(0,-1).join(", ")+", dan "+a[a.length-1];
 const effCat=(c,r)=>String(r.cat||"").trim()?r.cat:catAuto(c,r);
 const catInfo=r=>String(r.cat||"").trim()?"Catatan sudah diubah manual.":"Catatan dibuat otomatis dari data santri. Silakan ubah bila perlu.";
-function catSync(){const t=$("rpCat");if(t&&!String(RPD.cat||"").trim())t.value=catAuto(cur(),RPD);const i=$("rpCi");if(i)i.textContent=catInfo(RPD)}
+function catSync(){const t=$("rpCat");if(t&&!String(RPD.cat||"").trim())t.value=catAuto(rpCur(),RPD);const i=$("rpCi");if(i)i.textContent=catInfo(RPD)}
 const rpPeriode=r=>{const a=tgP(r.dari),b=tgP(r.sampai);return (String(r.dari).slice(0,4)===String(r.sampai).slice(0,4)?a.replace(/ \d{4}$/,""):a)+" – "+b};
 function rpHTML(c,r,o={}){
  const A=rpAuto(c,r.dari,r.sampai),kls=kelasPada(c,r.sampai),dash=v=>v===""||v==null?"-":esc(v);
@@ -1424,7 +1430,51 @@ async function prnGo(h,file){let el=$("prn");if(!el){el=document.createElement("
  addEventListener("afterprint",done);
  setTimeout(()=>{try{window.print()}catch(e){done();ask("Perangkat ini tidak bisa mencetak. Gunakan Chrome.",{cancel:false})}},60)}
 const munLine=r=>{const e=munEval(r);return e.all==="Lulus"?"Hasil otomatis: <b>Naik jilid</b> (semua aspek lulus).":e.all?"Hasil otomatis: <b>Tidak naik jilid</b> (ada aspek yang belum lulus).":"Isi nilai dan batas lulus, maka hasil naik atau tidak naik jilid terhitung otomatis."};
-function rpForm(){const c=cur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
+let RPC=null,RSP="",RSSEL=new Set();
+const rpCur=()=>S.santri.find(x=>x.id===RPC);
+const rsKey=r=>r.dari+"_"+r.sampai;
+const rsRec=sid=>S.rapor.find(r=>r.sid===sid&&rsKey(r)===RSP);
+const rsSent=()=>{try{return JSON.parse(localStorage.getItem("nabisa-rpkirim"))||{}}catch(e){return {}}};
+const rsSantri=()=>S.santri.filter(canS).sort((a,b)=>kl(a).localeCompare(kl(b),"id",{numeric:true})||a.nama.localeCompare(b.nama,"id"));
+function rsR(){const per=[...new Set(S.rapor.map(rsKey))].sort((a,b)=>b.split("_")[1].localeCompare(a.split("_")[1])||b.localeCompare(a));
+ if(!per.includes(RSP))RSP=per[0]||"";
+ $("rsPer").innerHTML=per.length?per.map(p=>{const [d,e]=p.split("_");return `<option value="${esc(p)}">${esc(tgM(d)+" – "+tgM(e))}</option>`}).join(""):"<option value=''>Belum ada rapor</option>";$("rsPer").value=RSP;
+ const sent=rsSent(),L=rsSantri(),top=$("rsList").scrollTop;
+ $("rsList").innerHTML=L.map(c=>{const r=rsRec(c.id),st=!r?"Belum diisi":sent[r.id]?"Chat sudah dibuka":c.hp?"Siap dikirim":"Nomor wali kosong";
+  return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-ck="${esc(c.id)}" aria-label="Pilih ${esc(c.nama)}"${r&&c.hp?(RSSEL.has(c.id)?" checked":""):" disabled"} style="width:20px;height:20px;flex:none"><span style="flex:1"><b>${esc(c.lengkap||c.nama)}</b><br><small class="note">Kelas ${esc(kl(c))} · ${st}</small></span><button type="button" class="alt" data-rp="${esc(c.id)}">Rapor</button></div>`}).join("");
+ $("rsList").scrollTop=top;rsBtn()}
+function rsBtn(){const n=rsSantri().filter(c=>RSSEL.has(c.id)&&c.hp&&rsRec(c.id)).length;$("rsGo").textContent=n?`Kirim ke wali (${n} santri)`:"Kirim ke wali";$("rsGo").disabled=!n}
+$("rsPer").onchange=e=>{RSP=e.target.value;RSSEL.clear();$("rsAll").checked=false;rsR()};
+$("rsAll").onchange=e=>{RSSEL=new Set(e.target.checked?rsSantri().filter(c=>c.hp&&rsRec(c.id)).map(c=>c.id):[]);rsR()};
+$("rsList").onchange=e=>{const id=e.target.dataset.ck;if(!id)return;e.target.checked?RSSEL.add(id):RSSEL.delete(id);rsBtn()};
+$("rsList").onclick=e=>{const b=e.target.closest("[data-rp]");if(!b)return;rpOpen(b.dataset.rp);const r=rsRec(b.dataset.rp);
+ if(r){RPD=JSON.parse(JSON.stringify(r));const w=rpWalas(rpCur(),RPD.sampai);if(w)RPD.walas=w;RPD.alamat=TPQ_ALAMAT;RPD.kepala=TPQ_KEPALA;rpForm()}};
+/* gambar rapor -> satu halaman PDF A4 */
+async function rpPdfBlob(c,r){const img=new Image(),u=URL.createObjectURL(await rpImgBlob(c,r));await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error("gambar"));img.src=u});
+ const cv=document.createElement("canvas");cv.width=img.width;cv.height=img.height;cv.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(u);
+ const jpg=Uint8Array.from(atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),x=>x.charCodeAt(0));
+ const k=Math.min(595/img.width,842/img.height),w=(img.width*k).toFixed(2),h=(img.height*k).toFixed(2),draw=`q ${w} 0 0 ${h} ${((595-w)/2).toFixed(2)} ${(842-h).toFixed(2)} cm /I Do Q`;
+ const enc=new TextEncoder(),out=[],pos=[];let len=0;const put=v=>{const a=typeof v==="string"?enc.encode(v):v;out.push(a);len+=a.length};
+ const obj=(n,...p)=>{pos[n]=len;put(n+" 0 obj\n");p.forEach(put);put("\nendobj\n")};
+ put("%PDF-1.4\n");obj(1,"<</Type/Catalog/Pages 2 0 R>>");obj(2,"<</Type/Pages/Kids[3 0 R]/Count 1>>");
+ obj(3,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>");
+ obj(4,`<</Type/XObject/Subtype/Image/Width ${img.width}/Height ${img.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`,jpg,"\nendstream");
+ obj(5,`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`);
+ const x=len;put("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(n=>String(pos[n]).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+ return new Blob(out,{type:"application/pdf"})}
+/* antrean kirim */
+$("rsGo").onclick=()=>{const Q=rsSantri().filter(c=>RSSEL.has(c.id)&&c.hp&&rsRec(c.id)).map(c=>c.id);let i=0;
+ const tutup=()=>{$("rs").hidden=true;rsR()};
+ const step=()=>{if(i>=Q.length){$("rsT").textContent="Selesai";$("rsB").innerHTML=`<p>${Q.length} santri sudah dilalui.</p><button type="button" id="rsX" style="width:100%">Tutup</button>`;$("rsX").onclick=tutup;return}
+  const c=S.santri.find(x=>x.id===Q[i]),r=c&&rsRec(c.id);if(!r){i++;return step()}
+  $("rsT").textContent=`${i+1} dari ${Q.length}: ${c.lengkap||c.nama}`;
+  $("rsB").innerHTML=`<p class="note">Wali: ${esc(c.wali||"-")} (${esc(c.hp)})</p><button type="button" id="rsPdf" style="width:100%">1. Siapkan PDF</button><button type="button" id="rsWa" style="width:100%;margin-top:8px">2. Buka chat wali</button><p class="note" id="rsM" style="margin:8px 0">Di WhatsApp: lampirkan (📎 atau +) → Dokumen → pilih PDF tadi.</p><div class="row"><button type="button" class="f" id="rsNext">Berikutnya</button><button type="button" class="alt f" id="rsX">Berhenti</button></div>`;
+  $("rsPdf").onclick=async()=>{$("rsM").textContent="Membuat PDF...";try{const d={...r,alamat:TPQ_ALAMAT,kepala:TPQ_KEPALA},fn="rapor-"+slug(c.nama)+"-"+r.sampai+".pdf";xDl(await rpPdfBlob(c,d),fn);$("rsM").textContent="Tersimpan: "+fn+". Sekarang buka chat wali."}catch(e){$("rsM").textContent="Gagal membuat PDF: "+e.message}};
+  $("rsWa").onclick=()=>{window.open("https://wa.me/"+waNum(c.hp)+"?text="+encodeURIComponent(`Assalamu'alaikum. Berikut rapor ananda ${c.lengkap||c.nama} dari TPQ Na Bi Sa.`),"_blank");
+   const s=rsSent();s[r.id]=today();try{localStorage.setItem("nabisa-rpkirim",JSON.stringify(s))}catch(e){}};
+  $("rsNext").onclick=()=>{i++;step()};$("rsX").onclick=tutup};
+ $("rs").hidden=false;step()};
+function rpForm(){const c=rpCur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
  const saved=S.rapor.filter(x=>x.sid===c.id).sort((a,b)=>b.dari.localeCompare(a.dari)),has=saved.some(x=>x.id===r.id);
  const grpM=()=>`<div class="rh2">${RPT.mun}</div><p class="note" style="margin:0 0 6px">Isi nilai, batas lulus (min), dan nilai maksimal tiap aspek, misalnya 16 dan 20. Nilai di bawah min berarti belum lulus.</p>`+r.mun.map((x,i)=>`<div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><input data-g="mun" data-i="${i}" data-k="n" value="${esc(x.n)}" placeholder="Aspek" style="flex:1 1 100%"><input data-g="mun" data-i="${i}" data-k="v" value="${esc(x.v)}" placeholder="Nilai" inputmode="decimal" style="flex:1 1 70px;min-width:0"><input data-g="mun" data-i="${i}" data-k="min" value="${esc(x.min||"")}" placeholder="Min lulus" inputmode="decimal" style="flex:1 1 70px;min-width:0"><input data-g="mun" data-i="${i}" data-k="max" value="${esc(x.max||"")}" placeholder="Maks" inputmode="decimal" style="flex:1 1 70px;min-width:0"><button type="button" class="alt" data-del="mun:${i}" style="flex:none;padding:8px 13px" aria-label="Hapus baris">×</button></div>`).join("")+`<button type="button" class="alt" data-add="mun" style="width:100%;margin-bottom:4px">+ Tambah aspek</button><p class="note" id="rpMs" style="margin:6px 0 0">${munLine(r)}</p>`;
  const grp=g=>`<div class="rh2">${RPT[g]}</div>`+r[g].map((x,i)=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input data-g="${g}" data-i="${i}" data-k="n" value="${esc(x.n)}" placeholder="Aspek" style="flex:2;min-width:0"><input data-g="${g}" data-i="${i}" data-k="v" value="${esc(x.v)}" placeholder="Nilai / predikat" style="flex:1;min-width:0"><button type="button" class="alt" data-del="${g}:${i}" style="flex:none;padding:8px 13px" aria-label="Hapus baris">×</button></div>`).join("")+`<button type="button" class="alt" data-add="${g}" style="width:100%;margin-bottom:4px">+ Tambah baris</button>`;
@@ -1439,23 +1489,23 @@ function rpForm(){const c=cur(),r=RPD,A=rpAuto(c,r.dari,r.sampai);
  `<div style="margin-top:8px"><label for="rpCat">Catatan ustaz/ustazah</label><textarea id="rpCat" data-f="cat" rows="7">${esc(effCat(c,r))}</textarea><p class="note" id="rpCi" style="margin:4px 0 6px">${catInfo(r)}</p><select id="rpTpl" aria-label="Tambah kalimat template"><option value="">+ Tambah kalimat template...</option>${Object.entries(CT).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("")}</select><button type="button" class="alt" id="rpCatAuto" style="width:100%;margin-top:6px">Kembalikan ke catatan otomatis</button></div>`+
  f("walas","Nama ustaz/ustazah kelas (tanda tangan)")+f("tgl","Tanggal rapor","date")+
  `<p id="rpMsg" class="note" style="margin:10px 0 6px" role="status"></p><div class="row"><button type="button" class="f" id="rpSave">Simpan rapor</button><button type="button" class="alt f" id="rpPrint">Cetak / PDF</button></div><div class="row" style="margin-top:8px"><button type="button" class="alt f" id="rpWa">Kirim ke WhatsApp wali</button><button type="button" class="alt f" id="rpShare">Bagikan gambar</button></div>${has?`<button type="button" class="alt" id="rpDel" style="width:100%;margin-top:8px;color:var(--danger)">Hapus rapor ini</button>`:""}`}
-function rpOpen(){const c=cur();if(!c)return;const dari=ymAdd(BL,-3)+"-01",sampai=lastDay(BL);RPD=rpNew(c,dari,sampai);$("rpT").textContent="Rapor - "+(c.lengkap||c.nama);rpForm();$("rp").hidden=false;$("rp").scrollTop=0}
+function rpOpen(id){RPC=id;const c=rpCur();if(!c)return;const dari=ymAdd(BL,-3)+"-01",sampai=lastDay(BL);RPD=rpNew(c,dari,sampai);$("rpT").textContent="Rapor - "+(c.lengkap||c.nama);rpForm();$("rp").hidden=false;$("rp").scrollTop=0}
 const rpMsg=t=>{const m=$("rpMsg");if(m)m.textContent=t};
-async function rpSave(){const c=cur(),r=RPD;if(r.sampai<r.dari){rpMsg("Tanggal akhir harus setelah tanggal awal.");return false}
+async function rpSave(){const c=rpCur(),r=RPD;if(r.sampai<r.dari){rpMsg("Tanggal akhir harus setelah tanggal awal.");return false}
  r.id=rpId(c.id,r.dari,r.sampai);const d={...r};delete d.id;d.upd=today();mrSave(r);try{if(r.kepala)localStorage.setItem("nabisa-kepala",r.kepala);localStorage.setItem("nabisa-alamat",r.alamat||"")}catch(e){}
  try{if(DB)await DB.collection("rapor").doc(r.id).set(d);else{S.rapor=S.rapor.filter(x=>x.id!==r.id);S.rapor.push({id:r.id,...d});local()}}catch(e){fail(e);return false}
  rpForm();rpMsg("Rapor tersimpan.");return true}
-$("rpX").onclick=()=>{$("rp").hidden=true};
+$("rpX").onclick=()=>{$("rp").hidden=true;if(TAB===7)rsR()};
 $("rpB").addEventListener("input",e=>{const t=e.target;if(t.dataset.f)RPD[t.dataset.f]=t.value;else if(t.dataset.g){RPD[t.dataset.g][+t.dataset.i][t.dataset.k]=t.value;if(t.dataset.g==="mun"&&$("rpMs"))$("rpMs").innerHTML=munLine(RPD)}
  if(t.id!=="rpCat"&&t.id!=="rpTpl")catSync();else if(t.id==="rpCat")$("rpCi").textContent=catInfo(RPD)});
-$("rpB").addEventListener("change",e=>{const t=e.target,c=cur();
+$("rpB").addEventListener("change",e=>{const t=e.target,c=rpCur();
  if(t.id==="rpTpl"){if(t.value){RPD.cat=(effCat(c,RPD).trim()+" "+CT[t.value]).trim();$("rpCat").value=RPD.cat;t.value="";$("rpCi").textContent=catInfo(RPD)}return}
  if(t.id==="rpCat"){catSync();return}
  if(t.dataset.f==="hasil"){RPD.hasil=t.value;catSync()}
  if(t.dataset.f==="jilidUji"){RPD.jilidUji=t.value;rpApplyRanges(RPD);rpForm()}
  if(t.dataset.p){const v=t.value;if(!v){rpForm();return}RPD[t.dataset.p]=v;if(RPD.sampai<RPD.dari){rpForm();rpMsg("Tanggal akhir harus setelah tanggal awal.");return}
   const id=rpId(c.id,RPD.dari,RPD.sampai),old=S.rapor.find(x=>x.id===id);if(old)RPD=JSON.parse(JSON.stringify(old));else RPD.id=id;rpForm()}});
-$("rpB").addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const c=cur();
+$("rpB").addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const c=rpCur();
  if(t.dataset.add){RPD[t.dataset.add].push({n:"",v:""});rpForm();return}
  if(t.dataset.del){const [g,i]=t.dataset.del.split(":");RPD[g].splice(+i,1);rpForm();return}
  if(t.dataset.open){const o=S.rapor.find(x=>x.id===t.dataset.open);if(o){RPD=JSON.parse(JSON.stringify(o));const w=rpWalas(c,RPD.sampai);if(w)RPD.walas=w;RPD.alamat=TPQ_ALAMAT;RPD.kepala=TPQ_KEPALA;rpForm()}return}
@@ -1471,7 +1521,6 @@ $("rpB").addEventListener("click",async e=>{const t=e.target.closest("button");i
  if(t.id==="rpDel"){if(!(await ask("Hapus rapor periode ini?",{ok:"Hapus"})))return;
   try{if(DB)await DB.collection("rapor").doc(RPD.id).delete();else{S.rapor=S.rapor.filter(x=>x.id!==RPD.id);local()}}catch(x){return fail(x)}
   RPD=rpNew(c,RPD.dari,RPD.sampai);rpForm();rpMsg("Rapor dihapus.")}});
-$("rpBtn").onclick=rpOpen;
 
 /* ===== IMPOR PRESENSI DARI EXCEL ===== */
 async function xlsxBook(buf){
