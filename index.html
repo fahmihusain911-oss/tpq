@@ -300,6 +300,7 @@ body.printing::before,body.printing::after{display:none!important}
 <div class="f" style="flex-basis:90px"><label for="hal2">Sampai hal.</label><input type="number" id="hal2" min="1" max="60" placeholder="sama"></div></div>
 <div style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)"><div class="top" style="align-items:center;margin-bottom:8px"><span>Salah: <b id="slhN" style="font-size:20px">0</b></span><span>Nilai: <b id="slhV" style="font-size:20px;color:var(--green)">100</b></span><span>Hasil: <b id="slhH" style="font-size:20px"></b></span></div><div class="row"><button type="button" id="slhPlus" class="f" style="background:var(--redblk);padding:18px;font-size:18px;flex:2 1 160px">+ Salah (−2)</button><button type="button" id="slhMin" class="alt f">Kurangi</button></div></div>
 <div style="margin-top:8px"><label for="cat">Catatan ustaz/ustazah</label><textarea id="cat" rows="2" placeholder="mis. panjang pendek masih tertukar"></textarea></div>
+<p class="note" id="autoNote" style="margin:6px 0 0"></p>
 <p id="err" style="color:var(--danger);font-size:14px;margin:6px 0 0" role="alert"></p>
 <button id="simpan" style="margin-top:8px;width:100%">Simpan setoran</button></div>
 <div class="card"><h2 class="sec">Riwayat</h2><div id="list"></div></div>
@@ -479,7 +480,7 @@ function render(){
  if(!v.some(s=>s.id===S.aktif))S.aktif=v[0]?v[0].id:null;
  r1();r2();r3();rAk();if(TAB===6)kR();if(TAB===7){if(canM())mfR();rsR()}
 }
-const OPEN={};let TM="t",TL=0,rawT=[],rawK=[],rawKA=null,KSUB=false,KB=today().slice(0,7),SL=0,TS=null,rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
+const OPEN={};let TM="t",TL=0,rawT=[],rawK=[],rawKA=null,KSUB=false,KB=today().slice(0,7),SL=0,TS=null,HA="",rawN=null,JM="j",rawU=[],rawPR=[],ME=null,MYMAIL="",AKF=false;
 function r1(){
  $("undoNaik").hidden=!S.naik||!isAdm();uzR();pvR();
  const kopt='<option value="">Semua kelas</option>'+[...new Set(S.santri.map(kl))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("");
@@ -525,7 +526,8 @@ function r3(){
  $("fT").hidden=q||ro;$("fQ").hidden=!q||ro;$("wkCard").hidden=!q;$("srCard").hidden=!q;$("wCard").hidden=q;
  const ia=isA(c);
  if((JM==="a")!==ia){JM=ia?"a":"j";$("jilid").innerHTML=(ia?Array.from({length:30},(_,i)=>"Juz "+(i+1)):JL).map(j=>`<option>${j}</option>`).join("");$("jlL").textContent=ia?"Juz":"Jilid";$("fTt").textContent=ia?"Catat setoran Al-Qur'an":"Catat setoran Tilawati";TS=null}
- if(TS!==c.id){TS=c.id;SL=0;slhR();TL=0;tfR();if(ia){const l=lastE(e),r=l&&/Juz (\d+)/.exec(l.jilid);if(r)$("jilid").value="Juz "+r[1]}else{const kk=nk(c.kelas);if(kk&&kk.n>=1&&kk.n<=6)$("jilid").value="Jilid "+kk.n}}
+ if(TS!==c.id){TS=c.id;SL=0;slhR();TL=0;tfR();if(ia){const l=lastE(e),r=l&&/Juz (\d+)/.exec(l.jilid);if(r)$("jilid").value="Juz "+r[1]}else{const jk=jilidKelas(c.kelas),ll=lastE(e);$("jilid").value=jk||(ll&&JL.includes(ll.jilid)?ll.jilid:"Jilid 1");autoHal(true)}}
+ else if(!ia&&!q)autoHal(false);
  $("judul").textContent=c.nama;$("jKelas").textContent=kl(c);
  $("jBio").innerHTML=[c.wali?"Wali: "+esc(c.wali):"",c.hp?`<a href="https://wa.me/${waNum(c.hp)}" target="_blank" rel="noopener">${esc(c.hp)}</a>`:""].filter(Boolean).join(" · ");
  const w=weak(e),g={};w.forEach(x=>(g[x.jilid]=g[x.jilid]||[]).push(x));
@@ -558,6 +560,17 @@ $("simpanQ").onclick=async()=>{const c=cur();if(!c)return;const t=$("qTgl").valu
  try{if(DB)await DB.collection("setoran").doc(id).set(d);else{c.entri.push({id,...d});local();render()}}catch(e){return fail(e)}
  $("qHal").value="";$("qHal2").value=""};
 const nk=k=>{const m=/^(kelas\s*|jilid\s*)?(\d+)$/i.exec((k||"").trim());return m?{p:m[1]||"",n:+m[2]}:null};
+const jilidKelas=k=>{const t=k||"",m=/^\s*(?:kelas|jilid|tilawati)?\s*([1-6])(?!\d)/i.exec(t);if(m)return "Jilid "+m[1];if(/ghorib|gharib/i.test(t))return "Ghorib";if(/tajwid/i.test(t))return "Tajwid";return null};
+/* Saran halaman "Dari": hasil terakhir Lanjut -> halaman berikutnya; Ulang -> halaman yang sama dengan setoran terakhir */
+function saranHal(e,j){const l=lastE(e.filter(x=>x.jilid===j&&x.hal));if(!l)return {v:"",t:""};
+ const st=l.status||(l.nilai!==""&&l.nilai!=null?hasil(l.nilai):""),a=hr(l),ket=j+" hal. "+a+", "+(st||"-");
+ if(st==="Ulang")return {v:String(l.hal),t:"Mengulang hal. "+l.hal+" (setoran terakhir "+ket+")."};
+ if(st==="Lulus jilid")return {v:"",t:"Setoran terakhir: "+ket+"."};
+ const n=+(l.hal2||l.hal)+1;
+ return n<=60?{v:String(n),t:"Lanjut ke hal. "+n+" (setoran terakhir "+ket+")."}:{v:"",t:"Setoran terakhir: "+ket+"."}}
+function autoHal(force){const c=cur();if(!c||isA(c)||isQ(c))return;const h=$("hal"),r=saranHal(c.entri,$("jilid").value);
+ if(force||h.value===""||h.value===HA){h.value=r.v;HA=r.v;if(force)$("hal2").value="";slhR()}
+ $("autoNote").textContent=(r.v||r.t?"Terisi otomatis: ":"")+(r.t||"")+(r.v?" Bisa diubah.":"")}
 let destAuto=true;
 function nkCount(){const n=$("nkList").querySelectorAll("[data-nk]:checked").length;$("nkOk").textContent="Naikkan yang dicentang ("+n+")";$("nkOk").disabled=!n||!$("nkDest").value.trim()}
 function nkSuggest(){
@@ -682,6 +695,7 @@ const nilaiFor=(salah,pages)=>Math.max(0,Math.round((100-salah*2/Math.max(1,page
 const pgOf=(a,b)=>{const x=+a,y=+(b||a);return x&&y>=x?y-x+1:1};
 function slhR(){const p=pgOf($("hal").value,$("hal2").value),v=nilaiFor(SL,p),h=hasil(v);$("slhN").textContent=SL;$("slhV").textContent=fmtN(v);$("slhH").textContent=h;$("slhH").style.color=h==="Ulang"?"var(--danger)":"var(--green)";$("slhPlus").textContent="+ Salah (−"+fmtN(Math.round(2/p*100)/100)+")"}
 $("hal").oninput=slhR;$("hal2").oninput=slhR;
+$("jilid").onchange=()=>autoHal(false);
 $("slhPlus").onclick=()=>{SL++;slhR();if(navigator.vibrate)navigator.vibrate(25)};
 $("slhMin").onclick=()=>{if(SL>0)SL--;slhR()};
 const eH=()=>{const n=$("eNilai").value;if(n!=="")$("eHasil").textContent=hasil(n)};
@@ -1009,7 +1023,7 @@ $("simpan").onclick=async()=>{
  $("err").textContent="";
  const id=String(Date.now()),d={sid:c.id,tgl:t,jilid:$("jilid").value,hal:$("hal").value,hal2:$("hal2").value||$("hal").value,status:hasil(n),nilai:n,salah:SL,cat:$("cat").value.trim()};
  try{if(DB)await DB.collection("setoran").doc(id).set(d);else{c.entri.push({id,...d});local();render()}}catch(e){return fail(e)}
- ["hal","hal2","cat"].forEach(i=>$(i).value="");SL=0;slhR();
+ ["hal","hal2","cat"].forEach(i=>$(i).value="");HA="";SL=0;slhR();autoHal(true);
 };
 let EID=null;
 function openEd(x,q){const a=isA(cur()),jz=q||a;EID=x.id;$("eTgl").value=x.tgl;$("eJL").textContent=jz?"Juz":"Jilid";
