@@ -1049,9 +1049,8 @@ function pjLap(c){
  const k=c.kelas||"";
  let L=(S.ustaz||[]).filter(u=>u.role!=="pengganti"&&(u.kelas||[]).includes(k));
  if(!L.length&&MYMAIL){const me=(S.ustaz||[]).find(u=>u.id===MYMAIL);if(me)L=[me]}
- if(!L.length)return "Ustaz/ustazah: -";
- const sb=L.length===1&&L[0].sebut?L[0].sebut:"Ustaz/ustazah";
- return sb+": "+L.map(u=>u.lengkap||uzName(u.id)).join(", ");
+ if(!L.length)return "";
+ return L.map(u=>tgelar(u.lengkap||uzName(u.id))).join(" & ");
 }
 $("lapBtn").onclick=()=>{
  const c=cur();if(!c)return;const ym=BL,q=isQ(c);
@@ -1284,7 +1283,9 @@ const tgP=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",mo
 const tgM=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"";
 const predik=v=>typeof v!=="number"?"":v>=90?"Sangat Baik":v>=80?"Baik":v>=70?"Cukup":"Perlu Bimbingan";
 const TPQ_ALAMAT="Jl. Semolowaru Tengah 5/9 Surabaya",TPQ_KEPALA="Ahmad Bustanurrido",TPQ_KOTA="Surabaya";
-function rpWalas(c,ref){const k=ref?kelasPada(c,ref):kl(c);const n=rawU.filter(x=>x.role!=="pengganti"&&x.lengkap&&(x.kelas||[]).includes(k)).map(u=>(u.sebut?u.sebut+" ":"")+u.lengkap);return [...new Set(n)].join(" & ")}
+/* Nama di rapor & laporan: tanpa sebutan Ustaz/Ustazah, langsung nama */
+const tgelar=n=>String(n==null?"":n).replace(/^\s*(?:ustadz|ustaz|ustazah|ustadzah|ust\.?)\s+/i,"").trim();
+function rpWalas(c,ref){const k=ref?kelasPada(c,ref):kl(c);const n=rawU.filter(x=>x.role!=="pengganti"&&x.lengkap&&(x.kelas||[]).includes(k)).map(u=>tgelar(u.lengkap));return [...new Set(n)].join(" & ")}
 const rpAlamat=()=>TPQ_ALAMAT;
 const rpKepala=()=>TPQ_KEPALA;
 const mnum=v=>{const t=String(v==null?"":v).trim().replace(",",".");return t===""||isNaN(+t)?null:+t};
@@ -1401,7 +1402,7 @@ function rpHTML(c,r,o={}){
  h+=H("Capaian Bacaan")+kv(bc,"half");
  const me=munEval(r),EH=effHasil(r),hs=EH==="naik"?`<span class="ok">NAIK JILID${r.jilidBaru?" - "+esc(r.jilidBaru):""}</span>`:EH==="tidak"?`<span class="no">TIDAK NAIK JILID${r.jilidBaru?" (mengulang "+esc(r.jilidBaru)+")":""}</span>`:"-";
  if(me.rows.length||EH||r.tglMun||r.jilidUji||r.munaqisy||r.ketMun){h+=H("Munaqosyah");
-  const pg=/^[_.\s]+$/.test(r.munaqisy||"")?"________________":dash(r.munaqisy);
+  const pg=/^[_.\s]+$/.test(r.munaqisy||"")?"________________":dash(tgelar(r.munaqisy));
   h+=`<table class="rt half"><tr><th>Jilid yang diuji</th><td>${dash(r.jilidUji)}</td></tr><tr><th>Munaqisy (penguji)</th><td>${pg}</td></tr></table><div class="rgap"></div>`;
   if(me.rows.length)h+=`<table class="rt m"><tr><th>Aspek</th><th>Nilai</th><th>Status</th><th>Keterangan</th></tr>`+me.rows.map((x,i)=>`<tr><td>${esc(x.n)}${mnRg(x.mn,x.mx)}</td><td>${x.vs?esc(x.vs):"-"}</td><td>${stH(x.st)}</td>${i?"":`<td class="kt" rowspan="${me.rows.length}">${r.ketMun?esc(r.ketMun):"-"}</td>`}</tr>`).join("")+`</table><div class="rgap"></div>`;
   h+=`<table class="rt half hs"><tr><th>Hasil</th><td>${hs}</td></tr></table>`}
@@ -1409,7 +1410,7 @@ function rpHTML(c,r,o={}){
  if(hf||sk)h+=`<div class="rcd"><div>${hf}</div><div>${sk}</div></div>`;
  h+=H("Kehadiran")+kv([["Izin",A.ps[1]],["Sakit",A.ps[2]],["Alpa",A.ps[3]],["% Kehadiran",A.pct==null?"-":A.pct+"%"]],"half");
  h+=H("Catatan Ustaz/Ustazah")+`<div class="cat">${esc(effCat(c,r))}</div>`;
- h+=`<div class="rfin"><div class="rsg"><div><p>&#160;</p><p>Orang tua/wali santri</p><i></i><p>( ............................ )</p></div><div><p>&#160;</p><p>Ustaz/Ustazah Kelas</p><i></i><p>${r.walas?"<b>"+esc(r.walas)+"</b>":"( ............................ )"}</p></div><div><p>${esc(TPQ_KOTA)}, ${esc(tgP(r.tgl))}</p><p>Kepala TPQ</p><i></i><p><b>${esc(TPQ_KEPALA)}</b></p></div></div></div></div>`;
+ h+=`<div class="rfin"><div class="rsg"><div><p>&#160;</p><p>Orang tua/wali santri</p><i></i><p>( ............................ )</p></div><div><p>&#160;</p><p>Ustaz/Ustazah Kelas</p><i></i><p>${r.walas?"<b>"+esc(tgelar(r.walas))+"</b>":"( ............................ )"}</p></div><div><p>${esc(TPQ_KOTA)}, ${esc(tgP(r.tgl))}</p><p>Kepala TPQ</p><i></i><p><b>${esc(TPQ_KEPALA)}</b></p></div></div></div></div>`;
  return h}
 function rpText(c,r){const A=rpAuto(c,r.dari,r.sampai);
  const T=["*RAPOR SANTRI - "+TPQN+"*",(c.lengkap||c.nama)+" ("+kelasPada(c,r.sampai)+")","Periode: "+tgP(r.dari)+" - "+tgP(r.sampai)+(r.ta?" ("+r.ta+")":""),"",
