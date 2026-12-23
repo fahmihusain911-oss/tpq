@@ -1066,7 +1066,7 @@ $("lapBtn").onclick=()=>{
  const T=["📖 LAPORAN PERKEMBANGAN NGAJI TPQ","Periode: "+bulanTxt(ym),"",
   "Nama: "+(c.lengkap||c.nama),jl?"Jilid: "+jl[1]:"Kelas: "+kk,"",
   "📊 HASIL PEMBELAJARAN",
-  "• Kehadiran: "+S.pres.filter(p=>p.sid===c.id&&p.tgl.startsWith(ym)&&p.st==="Hadir").length+" kali",
+  "• Kehadiran: "+(P=>P.length?Math.round(P.filter(p=>p.st==="Hadir").length/P.length*100)+"%":"-")(S.pres.filter(p=>p.sid===c.id&&p.tgl.startsWith(ym))),
   "• Jumlah setoran: "+m.length+" kali",
   q?"• Sertifikasi lulus: "+(Array.from({length:30},(_,i)=>i+1).filter(j=>{const x=sget(c.id,j);return x.cek&&x.ket==="Lulus"}).map(j=>"Juz "+j).join(", ")||"-"):"• Rata-rata nilai: "+(av==="-"?"-":fmtN(av)),
   "• Capaian terakhir: "+capai,"",
