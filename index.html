@@ -452,7 +452,7 @@ function ask(msg,o={}){const input=o.input===undefined?null:o.input;return new P
  if(input!==null)i.focus();
  const done=v=>{$("dlg").hidden=true;res(v)};
  $("dOk").onclick=()=>done(input===null?true:i.value);$("dNo").onclick=()=>done(input===null?false:null)})}
-function copyBox(title,text){$("cpWa").hidden=true;$("cpX").readOnly=true;$("cpCopy").textContent="Salin";$("cpT").textContent=title;$("cpX").value=text;$("cpMsg").textContent="";$("cp").hidden=false;$("cpX").focus();$("cpX").select()}
+function copyBox(title,text){$("cpWa").hidden=true;$("cpX").readOnly=true;$("cpX").oninput=null;$("cpCopy").textContent="Salin";$("cpT").textContent=title;$("cpX").value=text;$("cpMsg").textContent="";$("cp").hidden=false;$("cpX").focus();$("cpX").select()}
 $("cpCopy").onclick=async()=>{const x=$("cpX");x.focus();x.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}
  if(!ok){try{await navigator.clipboard.writeText(x.value);ok=true}catch(e){}}
  $("cpMsg").textContent=ok?"Tersalin. Tempel di WhatsApp atau catatan.":"Belum bisa menyalin otomatis. Tekan lama teks di atas lalu pilih Salin."};
@@ -627,7 +627,7 @@ const bioGet=p=>{const o={};BK.forEach((k,i)=>{o[BF[i]]=($(p+k).value||"").trim(
 const bioSet=(p,c)=>BK.forEach((k,i)=>{$(p+k).value=c[BF[i]]||""});
 const waNum=h=>{let d=(h||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);return d};
 $("bioN").innerHTML=BIO("n");$("bioU").innerHTML=BIO("u");
-function lapBox(c,text){copyBox("Laporan bulanan",text);if(c.hp){$("cpWa").href="https://wa.me/"+waNum(c.hp)+"?text="+encodeURIComponent(text);$("cpWa").hidden=false}}
+function lapBox(c,text){copyBox("Laporan bulanan",text);const x=$("cpX");x.readOnly=false;x.blur();x.scrollTop=0;$("cpMsg").textContent="Catatan pengajar bisa diedit dulu sebelum disalin atau dikirim.";if(c.hp){const set=()=>{$("cpWa").href="https://wa.me/"+waNum(c.hp)+"?text="+encodeURIComponent(x.value)};set();x.oninput=set;$("cpWa").hidden=false}}
 let UID=null;
 function openUs(c){UID=c.id;$("uNama").value=c.nama;$("uKelas").value=c.kelas||"";bioSet("u",c);$("uTf").checked=!!c.tahfiz;$("uErr").textContent="";$("us").hidden=false}
 $("uNo").onclick=()=>{$("us").hidden=true};
@@ -1055,19 +1055,24 @@ function pjLap(c){
 $("lapBtn").onclick=()=>{
  const c=cur();if(!c)return;const ym=BL,q=isQ(c);
  const m=c.entri.filter(x=>x.tgl.startsWith(ym)).sort((a,b)=>a.tgl.localeCompare(b.tgl)||a.id-b.id);
- const f=d=>new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"});
- const rows=m.map(x=>`${f(x.tgl)}: ${x.jilid}${x.hal?" hal. "+hr(x):""}${x.nilai!==""?" - "+x.status+" (nilai = "+fmtN(x.nilai)+")":""}`);
- const l=m[m.length-1],w=weak(c.entri),kk=kl(c),kls=/^\d+[A-Za-z]?$/.test(kk)?"Kelas "+kk:kk;
- const judul=q?"TTO":isA(c)?"AL-QUR’AN":"TILAWATI";
- const av=avg(m),rata=q?"Sertifikasi lulus: "+(Array.from({length:30},(_,i)=>i+1).filter(j=>{const x=sget(c.id,j);return x.cek&&x.ket==="Lulus"}).map(j=>"Juz "+j).join(", ")||"-"):"Rata-rata nilai: "+(av==="-"?"-":"*"+fmtN(av)+"*");
- const T=["Assalamu’alaikum warahmatullahi wabarakatuh.","","Ayah/Bunda yang kami hormati, berikut kami sampaikan laporan evaluasi perkembangan belajar ananda selama mengikuti pembelajaran di TPQ. Semoga informasi ini dapat menjadi bahan perhatian dan pendampingan bersama di rumah.","",
-  "*LAPORAN NGAJI "+judul+"*",(c.lengkap||c.nama)+" ("+kls+")","Bulan: "+bulanTxt(ym),"",
-  "Kehadiran: "+ST.map(v=>v+" "+S.pres.filter(p=>p.sid===c.id&&p.tgl.startsWith(ym)&&p.st===v).length).join(", "),
-  "Jumlah setoran: "+m.length,rata,"Posisi akhir bulan: "+(l?pe(l):pos(c.entri))];
- if(w.length)T.push("","*Perlu dipelajari lagi: "+w.map(x=>x.jilid+" hal. "+(x.a===x.b?x.a:x.a+"–"+x.b)).join(", ")+"*");
- T.push("","Rincian:",...(rows.length?rows:["Belum ada setoran bulan ini."]));
- if(c.tahfiz){const a=tfOf(c.id),m2=a.filter(x=>x.tgl.startsWith(ym)),a2=avg(m2);T.push("","*PROGRAM TAHFIZ*","Posisi akhir: "+tfPos(a),"Jumlah setoran: "+m2.length,"Rata-rata nilai: "+(a2==="-"?"-":"*"+fmtN(a2)+"*"))}
- T.push("","Semoga Allah SWT senantiasa memberikan kemudahan kepada ananda dalam menuntut ilmu, menjadikan Al-Qur’an sebagai cahaya hati dan pedoman hidupnya, serta memberikan istiqamah dalam belajar dan mengamalkan ilmu yang telah diperoleh. Aamiin","",pjLap(c));
+ const l=m[m.length-1],av=avg(m),kk=kl(c),jl=kk.match(/^(?:(?:kelas|jilid)\s*)?(\d+)\s*[A-Za-z]?$/i);
+ const capai=!q&&l&&l.hal?l.jilid+" halaman "+(l.hal2||l.hal):l?pe(l):pos(c.entri);
+ const G={};weak(c.entri).forEach(x=>{const h=G[x.jilid]||(G[x.jilid]=new Set());for(let i=x.a;i<=x.b;i++)h.add(i)});
+ const gabung=a=>a.length<2?a.join(""):a.length===2?a.join(" dan "):a.slice(0,-1).join(", ")+", dan "+a[a.length-1];
+ const K=Object.keys(G),lancar=K.map(j=>(K.length>1||(jl&&j!=="Jilid "+jl[1])?j+" ":"")+"halaman "+gabung([...G[j]].sort((a,b)=>a-b))).join("; ");
+ const catatan=av==="-"?"Diharapkan ananda dapat lebih rutin hadir dan mengulang bacaan di rumah agar semakin lancar dalam membaca Al-Qur’an."
+  :+av>=70?"Alhamdulillah, ananda telah mengikuti pembelajaran dengan baik. Diharapkan ananda dapat lebih rutin mengulang bacaan di rumah agar semakin lancar dalam membaca Al-Qur’an."
+  :"Alhamdulillah, ananda telah berusaha mengikuti pembelajaran. Ananda masih perlu pendampingan dan lebih rutin mengulang bacaan di rumah agar semakin lancar dalam membaca Al-Qur’an.";
+ const T=["📖 LAPORAN PERKEMBANGAN NGAJI TPQ","Periode: "+bulanTxt(ym),"",
+  "Nama: "+(c.lengkap||c.nama),jl?"Jilid: "+jl[1]:"Kelas: "+kk,"",
+  "📊 HASIL PEMBELAJARAN",
+  "• Kehadiran: "+S.pres.filter(p=>p.sid===c.id&&p.tgl.startsWith(ym)&&p.st==="Hadir").length+" kali",
+  "• Jumlah setoran: "+m.length+" kali",
+  q?"• Sertifikasi lulus: "+(Array.from({length:30},(_,i)=>i+1).filter(j=>{const x=sget(c.id,j);return x.cek&&x.ket==="Lulus"}).map(j=>"Juz "+j).join(", ")||"-"):"• Rata-rata nilai: "+(av==="-"?"-":fmtN(av)),
+  "• Capaian terakhir: "+capai,"",
+  "📝 EVALUASI",lancar?"Bacaan yang masih perlu dilancarkan: "+lancar+".":"Tidak ada bacaan yang perlu diulang. Alhamdulillah."];
+ if(c.tahfiz){const a=tfOf(c.id),m2=a.filter(x=>x.tgl.startsWith(ym)),a2=avg(m2);T.push("","PROGRAM TAHFIZ","• Posisi akhir: "+tfPos(a),"• Jumlah setoran: "+m2.length+" kali","• Rata-rata nilai: "+(a2==="-"?"-":fmtN(a2)))}
+ T.push("","CATATAN PENGAJAR",catatan,"","Semoga Allah SWT senantiasa memberikan kemudahan dan keberkahan dalam proses belajar ananda. Aamiin.","","Jazakumullahu khairan.");
  lapBox(c,T.join("\n"));
 };
 
